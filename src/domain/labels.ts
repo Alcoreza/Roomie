@@ -1,4 +1,11 @@
-import type { ActivityType, ExpenseCategory, SettlementMethod } from './models';
+import type {
+  ActivityType,
+  Expense,
+  ExpenseCategory,
+  MeralcoBilling,
+  SettlementMethod,
+  SplitMode,
+} from './models';
 
 export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   meralco: 'Meralco',
@@ -8,6 +15,24 @@ export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   rent: 'Rent',
   other: 'Other',
 };
+
+export const BILLING_LABELS: Record<MeralcoBilling, string> = {
+  prepaid: 'Prepaid',
+  postpaid: 'Postpaid',
+};
+
+export const SPLIT_MODE_LABELS: Record<SplitMode, string> = {
+  equal: 'Split',
+  none: 'No split',
+};
+
+/** Short description such as "Prepaid · No split (own turn)" or "Postpaid · Split". */
+export function describeSharing(expense: Pick<Expense, 'meralcoBilling' | 'splitMode'>): string {
+  const sharing = expense.splitMode === 'none' ? 'No split (own turn)' : 'Split';
+  return expense.meralcoBilling
+    ? `${BILLING_LABELS[expense.meralcoBilling]} · ${sharing}`
+    : sharing;
+}
 
 export const METHOD_LABELS: Record<SettlementMethod, string> = {
   cash: 'Cash',

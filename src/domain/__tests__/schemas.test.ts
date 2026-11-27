@@ -7,6 +7,8 @@ import {
 
 const validExpense = {
   category: 'meralco' as const,
+  meralcoBilling: 'prepaid' as const,
+  splitMode: 'equal' as const,
   amount: '400',
   payerMemberId: 'alex',
   paidAt: new Date(Date.now() - 60_000),
@@ -51,6 +53,36 @@ describe('expenseFormSchema', () => {
     expect(expenseFormSchema.safeParse({ ...validExpense, note: 'x'.repeat(201) }).success).toBe(
       false,
     );
+  });
+});
+
+describe('Meralco billing and sharing', () => {
+  it('requires prepaid or postpaid for Meralco', () => {
+    const result = expenseFormSchema.safeParse({ ...validExpense, meralcoBilling: undefined });
+    expect(result.error?.issues[0]?.path).toEqual(['meralcoBilling']);
+  });
+
+  it('makes the payer the only share when there is no split', () => {
+    const result = expenseFormSchema.parse({
+      ...validExpense,
+      splitMode: 'none',
+      participantMemberIds: [],
+    });
+    expect(result.participantMemberIds).toEqual(['alex']);
+  });
+
+  it('does not allow a postpaid bill without a split', () => {
+    const result = expenseFormSchema.safeParse({
+      ...validExpense,
+      meralcoBilling: 'postpaid',
+      splitMode: 'none',
+    });
+    expect(result.error?.issues[0]?.path).toEqual(['splitMode']);
+  });
+
+  it('drops the billing type for other categories', () => {
+    const result = expenseFormSchema.parse({ ...validExpense, category: 'water' });
+    expect(result.meralcoBilling).toBeUndefined();
   });
 });
 

@@ -102,6 +102,7 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
       <Card>
         <EmptyState
           icon="checkCircle"
+          mascot="calm"
           title="Everyone is settled up"
           message="Nobody owes anyone right now. New expenses will show up here."
           testID="balances-settled"

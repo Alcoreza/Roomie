@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, CategoryIcon, StatusPill } from '@/components/ui';
-import { CATEGORY_LABELS } from '@/domain/labels';
+import { CATEGORY_LABELS, describeSharing } from '@/domain/labels';
 import { formatPHP } from '@/domain/money';
 import type { Expense } from '@/domain/models';
 import { formatDateTime } from '@/utils/dates';
@@ -43,6 +43,10 @@ export const ExpenseRow = memo(function ExpenseRow({
         </AppText>
         <AppText variant="footnote" tone="muted" numberOfLines={2}>
           {`${payerName} paid · ${formatDateTime(expense.paidAt)}`}
+          {expense.category === 'meralco' || expense.splitMode === 'none'
+            ? `
+${describeSharing(expense)}`
+            : ''}
         </AppText>
         {voided ? <StatusPill label="Voided" tone="danger" icon="void" /> : null}
       </View>

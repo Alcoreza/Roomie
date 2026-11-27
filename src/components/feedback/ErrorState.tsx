@@ -1,10 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Mascot } from '@/components/brand/Mascot';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
 import { isRepositoryError } from '@/data';
-import { spacing, useColors } from '@/theme';
+import { spacing } from '@/theme';
 
 export function describeError(error: unknown): {
   title: string;
@@ -44,20 +44,13 @@ export interface ErrorStateProps {
 
 /** Retryable error. Never shows raw error stacks or internal details to the person. */
 export function ErrorState({ error, onRetry, retrying, compact, testID }: ErrorStateProps) {
-  const colors = useColors();
-  const { title, message, offline } = describeError(error);
+  const { title, message } = describeError(error);
   return (
     <View
       testID={testID}
       accessibilityRole="alert"
       style={[styles.container, compact ? styles.compact : null]}>
-      <Icon
-        name={offline ? 'offline' : 'warning'}
-        size={34}
-        color={colors.danger}
-        weight="light"
-        style={styles.icon}
-      />
+      <Mascot mood="worried" size={compact ? 76 : 100} style={styles.icon} />
       <AppText variant="headline" align="center">
         {title}
       </AppText>

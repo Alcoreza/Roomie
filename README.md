@@ -48,8 +48,8 @@ npm run web       # browser preview (layout differs from phones)
 2. Open **Narra Hall · Room 304**, or create a room, or join with code `ACAC24`.
 3. **Home** shows who added the latest Meralco load, the amount, the time, and how many
    roommates have settled.
-4. Tap **Add Meralco Load**, enter an amount and watch the equal-split preview. Review, then
-   confirm.
+4. Tap **Add Meralco**, choose **Prepaid** or **Postpaid**, enter an amount and watch the
+   split preview. Prepaid loads can also be **No split** (the payer's turn). Review, then confirm.
 5. **History** lists every expense (filters: All, Meralco, Utilities, Other). Tap one for details.
 6. **Balances** shows who owes whom. Tap a balance to see what makes it up.
 7. Tap **Record payment** on a balance, review, and confirm. The balance drops once.

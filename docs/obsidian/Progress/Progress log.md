@@ -4,6 +4,11 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-28: Meralco types and mascot
+
+- Prepaid/postpaid choice and split / no-split turns on Add Meralco, shown on Home, History
+  and Details. Mascot Roomie added. 60 tests pass.
+
 ## 2026-11-28: Visual refresh
 
 - New Calm Dusk theme and Nunito font pairing; Home, sign-in, headers, tabs and category

@@ -8,7 +8,10 @@ import { ErrorState, LoadingSkeleton, describeError } from '@/components/feedbac
 import {
   AppText,
   Button,
+  Card,
+  ChoiceCards,
   Chip,
+  type Choice,
   ConfirmDialog,
   DateTimeField,
   MemberPicker,
@@ -17,8 +20,14 @@ import {
   SummaryRow,
   TextField,
 } from '@/components/ui';
-import { CATEGORY_LABELS } from '@/domain/labels';
-import { EXPENSE_CATEGORIES, type ExpenseCategory, type ID } from '@/domain/models';
+import { BILLING_LABELS, CATEGORY_LABELS } from '@/domain/labels';
+import {
+  EXPENSE_CATEGORIES,
+  type ExpenseCategory,
+  type ID,
+  type MeralcoBilling,
+  type SplitMode,
+} from '@/domain/models';
 import { formatPHP, parsePesoInput } from '@/domain/money';
 import {
   expenseFormSchema,
@@ -26,7 +35,7 @@ import {
   type ExpenseFormInput,
   type ExpenseFormOutput,
 } from '@/domain/schemas';
-import { splitExpenseEqually } from '@/domain/splitExpense';
+import { buildShares, splitExpenseEqually } from '@/domain/splitExpense';
 import { newIdempotencyKey } from '@/utils/idempotency';
 import { formatDateTime } from '@/utils/dates';
 import { useToast } from '@/providers/ToastProvider';
@@ -71,6 +80,36 @@ export function ExpenseForm({ roomId, fixedCategory }: ExpenseFormProps) {
 
 const NON_MERALCO = EXPENSE_CATEGORIES.filter((c) => c !== 'meralco');
 
+const BILLING_CHOICES: Choice<MeralcoBilling>[] = [
+  {
+    value: 'prepaid',
+    title: 'Prepaid',
+    description: 'Load top-up bought in advance.',
+    icon: 'bolt',
+  },
+  {
+    value: 'postpaid',
+    title: 'Postpaid',
+    description: 'Monthly bill paid after use.',
+    icon: 'calendar',
+  },
+];
+
+const SHARING_CHOICES: Choice<SplitMode>[] = [
+  {
+    value: 'equal',
+    title: 'Split it',
+    description: 'Share equally with the roommates you pick.',
+    icon: 'members',
+  },
+  {
+    value: 'none',
+    title: 'No split',
+    description: "The payer's turn in the load schedule. Nobody owes anything.",
+    icon: 'refresh',
+  },
+];
+
 function ExpenseFormInner({
   roomId,
   directory,
@@ -95,6 +134,8 @@ function ExpenseFormInner({
     mode: 'onTouched',
     defaultValues: {
       category: fixedCategory ?? 'water',
+      meralcoBilling: fixedCategory === 'meralco' ? 'prepaid' : undefined,
+      splitMode: 'equal',
       amount: '',
       payerMemberId: current.id,
       paidAt: new Date(),
@@ -104,14 +145,24 @@ function ExpenseFormInner({
     },
   });
 
-  const [amountText, payerId, participantIds, category] = useWatch({
+  const [amountText, payerId, participantIds, category, billing, splitMode] = useWatch({
     control,
-    name: ['amount', 'payerMemberId', 'participantMemberIds', 'category'],
+    name: [
+      'amount',
+      'payerMemberId',
+      'participantMemberIds',
+      'category',
+      'meralcoBilling',
+      'splitMode',
+    ],
   });
+
+  const noSplit = splitMode === 'none';
 
   const preview = useMemo(() => {
     const total = parsePesoInput(amountText);
     if (total === null || total <= 0) return { shares: null, total: null, hint: undefined };
+    if (noSplit) return { shares: null, total, hint: undefined };
     if (participantIds.length === 0) {
       return { shares: null, total, hint: 'Choose at least one person to split with.' };
     }
@@ -127,7 +178,7 @@ function ExpenseFormInner({
     } catch {
       return { shares: null, total, hint: undefined };
     }
-  }, [amountText, participantIds, payerId]);
+  }, [amountText, participantIds, payerId, noSplit]);
 
   const members = directory.active.map((m) => ({
     id: m.id,
@@ -136,6 +187,9 @@ function ExpenseFormInner({
   }));
 
   const isMeralco = (fixedCategory ?? category) === 'meralco';
+  const isPostpaid = isMeralco && billing === 'postpaid';
+  const thing = isMeralco ? (isPostpaid ? 'Meralco bill' : 'Meralco load') : 'expense';
+  const payerLabel = payerId === current.id ? 'You' : directory.nameOf(payerId);
 
   const openConfirm = handleSubmit((values) => setConfirming(values));
 
@@ -146,6 +200,8 @@ function ExpenseFormInner({
       {
         roomId,
         category: confirming.category,
+        meralcoBilling: confirming.meralcoBilling,
+        splitMode: confirming.splitMode,
         amountCentavos: confirming.amount,
         payerMemberId: confirming.payerMemberId,
         paidAt: confirming.paidAt.toISOString(),
@@ -163,7 +219,7 @@ function ExpenseFormInner({
           setConfirming(null);
           toast.show(
             expense.category === 'meralco'
-              ? `Meralco load of ${formatPHP(expense.amountCentavos)} added`
+              ? `Meralco ${expense.meralcoBilling === 'postpaid' ? 'bill' : 'load'} of ${formatPHP(expense.amountCentavos)} added`
               : `${CATEGORY_LABELS[expense.category]} expense added`,
           );
           if (router.canGoBack()) router.back();
@@ -180,7 +236,7 @@ function ExpenseFormInner({
       testID="expense-form"
       footer={
         <Button
-          title={isMeralco ? 'Review Meralco load' : 'Review expense'}
+          title={`Review ${thing}`}
           size="lg"
           onPress={openConfirm}
           disabled={formState.isSubmitted && !formState.isValid}
@@ -214,12 +270,33 @@ function ExpenseFormInner({
         />
       )}
 
+      {isMeralco ? (
+        <Controller
+          control={control}
+          name="meralcoBilling"
+          render={({ field, fieldState }) => (
+            <ChoiceCards
+              label="Meralco type"
+              value={field.value}
+              options={BILLING_CHOICES}
+              onChange={(value) => {
+                field.onChange(value);
+                // Postpaid bills are always shared.
+                if (value === 'postpaid') setValue('splitMode', 'equal');
+              }}
+              error={fieldState.error?.message}
+              testID="meralco-billing"
+            />
+          )}
+        />
+      ) : null}
+
       <Controller
         control={control}
         name="amount"
         render={({ field, fieldState }) => (
           <MoneyField
-            label={isMeralco ? 'Load amount' : 'Amount'}
+            label={isMeralco ? (isPostpaid ? 'Bill amount' : 'Load amount') : 'Amount'}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
@@ -270,30 +347,67 @@ function ExpenseFormInner({
         )}
       />
 
-      <Controller
-        control={control}
-        name="participantMemberIds"
-        render={({ field, fieldState }) => (
-          <MemberPicker
-            mode="multiple"
-            label="Split equally between"
-            members={members}
-            value={field.value}
-            onChange={field.onChange}
-            error={fieldState.error?.message}
-            testID="expense-participants"
-          />
-        )}
-      />
+      {isMeralco && !isPostpaid ? (
+        <Controller
+          control={control}
+          name="splitMode"
+          render={({ field, fieldState }) => (
+            <ChoiceCards
+              label="How is this load shared?"
+              value={field.value}
+              options={SHARING_CHOICES}
+              onChange={field.onChange}
+              error={fieldState.error?.message}
+              testID="split-mode"
+            />
+          )}
+        />
+      ) : null}
+      {isPostpaid ? (
+        <AppText variant="footnote" tone="secondary">
+          Postpaid bills are split equally between the roommates you pick.
+        </AppText>
+      ) : null}
 
-      <SplitPreview
-        shares={preview.shares}
-        totalCentavos={preview.total}
-        payerMemberId={payerId}
-        nameOf={directory.nameOf}
-        currentMemberId={current.id}
-        hint={preview.hint}
-      />
+      {noSplit ? (
+        <Card tone="muted" testID="split-preview">
+          <AppText variant="headline" accessibilityRole="header">
+            No split
+          </AppText>
+          <AppText variant="subhead" tone="secondary" testID="split-preview-explain">
+            {`${payerLabel} ${payerLabel === 'You' ? 'cover' : 'covers'} the full ${
+              preview.total !== null ? formatPHP(preview.total) : 'amount'
+            } as ${payerLabel === 'You' ? 'your' : 'their'} turn. Nobody owes anything for this load, and it still shows in the history.`}
+          </AppText>
+        </Card>
+      ) : (
+        <>
+          <Controller
+            control={control}
+            name="participantMemberIds"
+            render={({ field, fieldState }) => (
+              <MemberPicker
+                mode="multiple"
+                label="Split equally between"
+                members={members}
+                value={field.value}
+                onChange={field.onChange}
+                error={fieldState.error?.message}
+                testID="expense-participants"
+              />
+            )}
+          />
+
+          <SplitPreview
+            shares={preview.shares}
+            totalCentavos={preview.total}
+            payerMemberId={payerId}
+            nameOf={directory.nameOf}
+            currentMemberId={current.id}
+            hint={preview.hint}
+          />
+        </>
+      )}
 
       <Controller
         control={control}
@@ -335,9 +449,9 @@ function ExpenseFormInner({
 
       <ConfirmDialog
         visible={!!confirming}
-        title={isMeralco ? 'Add this Meralco load?' : 'Add this expense?'}
+        title={`Add this ${thing}?`}
         message="Check the amounts. Saved records can be voided but never silently deleted."
-        confirmLabel={isMeralco ? 'Add Meralco load' : 'Add expense'}
+        confirmLabel={`Add ${thing}`}
         loading={createExpense.isPending}
         onCancel={() => {
           if (!createExpense.isPending) setConfirming(null);
@@ -347,6 +461,13 @@ function ExpenseFormInner({
         {confirming ? (
           <View style={styles.summary}>
             <SummaryRow label="Category" value={CATEGORY_LABELS[confirming.category]} />
+            {confirming.meralcoBilling ? (
+              <SummaryRow label="Type" value={BILLING_LABELS[confirming.meralcoBilling]} />
+            ) : null}
+            <SummaryRow
+              label="Sharing"
+              value={confirming.splitMode === 'none' ? "No split (payer's turn)" : 'Split equally'}
+            />
             <SummaryRow label="Amount" value={formatPHP(confirming.amount)} strong />
             <SummaryRow
               label="Paid by"
@@ -357,8 +478,9 @@ function ExpenseFormInner({
               }
             />
             <SummaryRow label="Paid on" value={formatDateTime(confirming.paidAt.toISOString())} />
-            {splitExpenseEqually(
+            {buildShares(
               confirming.amount,
+              confirming.splitMode,
               confirming.participantMemberIds,
               confirming.payerMemberId,
             ).map((share) => (

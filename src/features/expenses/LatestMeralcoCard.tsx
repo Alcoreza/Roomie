@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { EmptyState, ErrorState, SkeletonBlock } from '@/components/feedback';
 import { AppText, Avatar, Button, Card, HeroCard, Icon } from '@/components/ui';
 import { amountOwed } from '@/domain/calculateBalances';
+import { describeSharing } from '@/domain/labels';
 import { formatPHP } from '@/domain/money';
 import type { ID } from '@/domain/models';
 import { formatDateTime, formatRelative } from '@/utils/dates';
@@ -60,6 +61,7 @@ export function LatestMeralcoCard({ roomId }: { roomId: ID }) {
       <Card testID="latest-meralco-empty">
         <EmptyState
           icon="bolt"
+          mascot="happy"
           title="No Meralco load yet"
           message="When someone tops up, add it here so everyone can see who paid and what they owe."
           compact
@@ -96,7 +98,7 @@ export function LatestMeralcoCard({ roomId }: { roomId: ID }) {
       <View style={styles.header}>
         <Icon name="bolt" size={20} color={colors.onHero} />
         <AppText variant="subhead" style={[onHero, styles.label]}>
-          Latest Meralco load
+          {expense.meralcoBilling === 'postpaid' ? 'Latest Meralco bill' : 'Latest Meralco load'}
         </AppText>
         <View style={[styles.whenChip, { backgroundColor: colors.heroChip }]}>
           <AppText variant="caption" style={onHero}>
@@ -116,6 +118,16 @@ export function LatestMeralcoCard({ roomId }: { roomId: ID }) {
           {` paid · ${formatDateTime(expense.paidAt)}`}
         </AppText>
       </View>
+      <View style={[styles.typeChip, { backgroundColor: colors.heroChip }]}>
+        <AppText variant="caption" style={onHero} testID="latest-meralco-sharing">
+          {describeSharing(expense)}
+        </AppText>
+      </View>
+      {expense.splitMode === 'none' ? (
+        <AppText variant="footnote" style={[onHero, styles.status]}>
+          {`${payerIsMe ? 'Your' : `${payerName.split(' ')[0]}'s`} turn in the load schedule. Nobody owes anything for this one.`}
+        </AppText>
+      ) : null}
       {others.length > 0 ? (
         <View style={styles.status}>
           {settledIds ? (
@@ -173,7 +185,7 @@ export function AddMeralcoButton() {
   const router = useRouter();
   return (
     <Button
-      title="Add Meralco Load"
+      title="Add Meralco"
       icon="bolt"
       size="lg"
       onPress={() => router.push('/expenses/meralco-new')}
@@ -194,6 +206,13 @@ const styles = StyleSheet.create({
   },
   payer: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xxs },
   flex: { flex: 1 },
+  typeChip: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+  },
   status: { marginTop: spacing.md, gap: spacing.xs },
   progressRow: { gap: 6 },
   track: { height: 6, borderRadius: radius.full, overflow: 'hidden' },

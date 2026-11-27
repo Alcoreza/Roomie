@@ -1,4 +1,4 @@
-import type { ExpenseShare, ID, MoneyCentavos } from './models';
+import type { ExpenseShare, ID, MoneyCentavos, SplitMode } from './models';
 import { isValidCentavos } from './money';
 
 export class SplitError extends Error {
@@ -45,4 +45,20 @@ export function splitExpenseEqually(
     memberId,
     amountCentavos: memberId === payerMemberId ? base + remainder : base,
   }));
+}
+
+/**
+ * Builds the share snapshot for an expense.
+ * `none` means the payer covers the whole amount (their turn), so nobody owes anything.
+ */
+export function buildShares(
+  totalCentavos: MoneyCentavos,
+  splitMode: SplitMode,
+  memberIds: readonly ID[],
+  payerMemberId: ID,
+): ExpenseShare[] {
+  if (splitMode === 'none') {
+    return splitExpenseEqually(totalCentavos, [payerMemberId], payerMemberId);
+  }
+  return splitExpenseEqually(totalCentavos, memberIds, payerMemberId);
 }

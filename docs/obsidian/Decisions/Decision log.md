@@ -6,6 +6,24 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: Meralco prepaid/postpaid and "no split" turns
+
+- Requested by the person: Add Meralco asks Prepaid or Postpaid. Prepaid loads can be split
+  equally or recorded as **no split** (the payer's turn in a load rotation, so nobody owes
+  anything). Postpaid bills are always split.
+- Model: `Expense.meralcoBilling` (`prepaid` | `postpaid`, Meralco only) and
+  `Expense.splitMode` (`equal` | `none`). `none` stores one share for the payer.
+- This extends PRODUCT_PLAN §5.3 (which only described equal splits). Backend must validate
+  the same rules.
+
+## 2026-11-28: Mascot "Roomie"
+
+- A small vector house with a face and a Meralco bolt, drawn with react-native-svg and animated
+  with Reanimated (gentle bob, sway when waving, off with Reduce Motion). Works in Expo Go.
+- Moods: happy, wave, calm, worried. Shown on sign-in, room choice, Home, empty and error states.
+- The expo-mascot skill's Rive pipeline needs an image generator and a development build, so it
+  can replace this later once the art direction is approved.
+
 ## 2026-11-28: Phosphor outline icons without backgrounds
 
 - The tinted icon bubbles looked basic. Switched to one professional outline family

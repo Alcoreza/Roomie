@@ -17,6 +17,16 @@ export const EXPENSE_CATEGORIES: readonly ExpenseCategory[] = [
   'other',
 ];
 
+/** How Meralco is paid: prepaid load top-ups or a monthly postpaid bill. */
+export type MeralcoBilling = 'prepaid' | 'postpaid';
+
+/**
+ * How an expense is shared.
+ * - `equal`: split equally among the chosen roommates (debts are created).
+ * - `none`: the payer covers it alone, e.g. their turn in a prepaid load rotation (no debts).
+ */
+export type SplitMode = 'equal' | 'none';
+
 export type SettlementMethod = 'cash' | 'gcash' | 'maya' | 'bank' | 'other';
 
 export const SETTLEMENT_METHODS: readonly SettlementMethod[] = [
@@ -65,6 +75,9 @@ export interface Expense {
   roomId: ID;
   payerMemberId: ID;
   category: ExpenseCategory;
+  /** Only for Meralco expenses. */
+  meralcoBilling?: MeralcoBilling;
+  splitMode: SplitMode;
   amountCentavos: MoneyCentavos;
   currency: 'PHP';
   paidAt: ISODateTime;
@@ -138,8 +151,11 @@ export interface CreateExpenseInput {
   roomId: ID;
   payerMemberId: ID;
   category: ExpenseCategory;
+  meralcoBilling?: MeralcoBilling;
+  splitMode: SplitMode;
   amountCentavos: MoneyCentavos;
   paidAt: ISODateTime;
+  /** Ignored when `splitMode` is `none` (the payer is the only share). */
   participantMemberIds: ID[];
   note?: string;
   externalReference?: string;

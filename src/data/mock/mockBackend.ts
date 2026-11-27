@@ -10,7 +10,7 @@ import type {
   User,
 } from '@/domain/models';
 import { normalizeJoinCode } from '@/domain/schemas';
-import { splitExpenseEqually } from '@/domain/splitExpense';
+import { buildShares } from '@/domain/splitExpense';
 
 import {
   RepositoryError,
@@ -373,14 +373,23 @@ export function createMockBackend(options: MockBackendOptions = {}): {
           validateAmount(input.amountCentavos);
           validatePaidAt(input.paidAt);
           requireActiveMember(input.roomId, input.payerMemberId, 'The payer');
-          for (const id of input.participantMemberIds) {
+          if (input.category === 'meralco' && !input.meralcoBilling) {
+            throw new RepositoryError('validation', 'Choose prepaid or postpaid.');
+          }
+          if (input.meralcoBilling === 'postpaid' && input.splitMode === 'none') {
+            throw new RepositoryError('validation', 'Postpaid bills are split between roommates.');
+          }
+          const participants =
+            input.splitMode === 'none' ? [input.payerMemberId] : input.participantMemberIds;
+          for (const id of participants) {
             requireActiveMember(input.roomId, id, 'Everyone in the split');
           }
           let shares;
           try {
-            shares = splitExpenseEqually(
+            shares = buildShares(
               input.amountCentavos,
-              input.participantMemberIds,
+              input.splitMode,
+              participants,
               input.payerMemberId,
             );
           } catch (error) {
@@ -392,6 +401,8 @@ export function createMockBackend(options: MockBackendOptions = {}): {
             roomId: input.roomId,
             payerMemberId: input.payerMemberId,
             category: input.category,
+            meralcoBilling: input.category === 'meralco' ? input.meralcoBilling : undefined,
+            splitMode: input.splitMode,
             amountCentavos: input.amountCentavos,
             currency: 'PHP',
             paidAt: input.paidAt,

@@ -103,6 +103,7 @@ export function HistoryScreen({ roomId }: { roomId: ID }) {
       filter === 'all' ? (
         <EmptyState
           icon="history"
+          mascot="happy"
           title="No expenses yet"
           message="Meralco loads and shared expenses will appear here."
         />

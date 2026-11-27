@@ -21,6 +21,7 @@ function expense(
     roomId: 'room',
     payerMemberId: payer,
     category: 'meralco',
+    splitMode: 'equal',
     amountCentavos: amount,
     currency: 'PHP',
     paidAt: '2026-11-01T00:00:00.000Z',

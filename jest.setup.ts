@@ -36,3 +36,6 @@ jest.mock(
 jest.mock('@/components/ui/Appear', () => ({
   Appear: ({ children }: { children: unknown }) => children,
 }));
+
+// The mascot is decorative vector art with Reanimated motion; render nothing in tests.
+jest.mock('@/components/brand/Mascot', () => ({ Mascot: () => null }));

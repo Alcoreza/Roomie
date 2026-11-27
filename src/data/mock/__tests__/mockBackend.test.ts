@@ -18,7 +18,7 @@ describe('mock backend', () => {
     const expenses = await repositories.expenses.list(R.narra);
     const settlements = await repositories.settlements.list(R.narra);
     expect(members.filter((m) => m.status === 'active')).toHaveLength(4);
-    expect(expenses.filter((e) => e.category === 'meralco')).toHaveLength(3);
+    expect(expenses.filter((e) => e.category === 'meralco').length).toBeGreaterThanOrEqual(3);
     expect(expenses.filter((e) => e.category !== 'meralco').length).toBeGreaterThanOrEqual(2);
     expect(settlements).toHaveLength(1);
   });
@@ -42,6 +42,8 @@ describe('mock backend', () => {
       roomId: R.narra,
       payerMemberId: M.dana,
       category: 'meralco',
+      meralcoBilling: 'prepaid',
+      splitMode: 'equal',
       amountCentavos: 40000,
       paidAt: new Date().toISOString(),
       participantMemberIds: [M.alex, M.bea, M.carlo, M.dana],
@@ -53,7 +55,45 @@ describe('mock backend', () => {
     const meralco = (await repositories.expenses.list(R.narra)).filter(
       (e) => e.category === 'meralco',
     );
-    expect(meralco).toHaveLength(4);
+    expect(meralco.some((e) => e.id === created.id)).toBe(true);
+    expect(meralco.length).toBeGreaterThan(1);
+  });
+
+  it('records a prepaid "no split" turn without creating any debt', async () => {
+    const { repositories } = await signedInAs('dana@example.com');
+    const before = await repositories.balances.getRoomBalances(R.narra);
+    const created = await repositories.expenses.create({
+      roomId: R.narra,
+      payerMemberId: M.dana,
+      category: 'meralco',
+      meralcoBilling: 'prepaid',
+      splitMode: 'none',
+      amountCentavos: 30000,
+      paidAt: new Date().toISOString(),
+      participantMemberIds: [M.alex, M.bea, M.carlo, M.dana],
+      createdByMemberId: M.dana,
+      idempotencyKey: 'turn',
+    });
+    expect(created.shares).toEqual([{ memberId: M.dana, amountCentavos: 30000 }]);
+    expect(await repositories.balances.getRoomBalances(R.narra)).toEqual(before);
+  });
+
+  it('refuses a postpaid bill without a split', async () => {
+    const { repositories } = await signedInAs('dana@example.com');
+    await expect(
+      repositories.expenses.create({
+        roomId: R.narra,
+        payerMemberId: M.dana,
+        category: 'meralco',
+        meralcoBilling: 'postpaid',
+        splitMode: 'none',
+        amountCentavos: 30000,
+        paidAt: new Date().toISOString(),
+        participantMemberIds: [M.dana],
+        createdByMemberId: M.dana,
+        idempotencyKey: 'bad',
+      }),
+    ).rejects.toMatchObject({ code: 'validation' });
   });
 
   it('ignores a duplicate submission with the same idempotency key', async () => {

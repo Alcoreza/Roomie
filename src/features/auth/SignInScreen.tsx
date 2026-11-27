@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
+import { Mascot } from '@/components/brand/Mascot';
 import { DemoBanner, describeError } from '@/components/feedback';
 import {
   AppText,
@@ -12,7 +13,6 @@ import {
   Button,
   Card,
   HeroCard,
-  Icon,
   ListRow,
   Screen,
   TextField,
@@ -47,10 +47,15 @@ export function SignInScreen() {
       <Appear index={0}>
         <HeroCard>
           <View style={styles.brand}>
-            <Icon name="room" size={34} color={colors.onHero} weight="light" />
-            <AppText variant="display" accessibilityRole="header" style={{ color: colors.onHero }}>
-              MyRoomie
-            </AppText>
+            <View style={styles.brandRow}>
+              <AppText
+                variant="display"
+                accessibilityRole="header"
+                style={[styles.flex, { color: colors.onHero }]}>
+                MyRoomie
+              </AppText>
+              <Mascot mood="wave" size={92} />
+            </View>
             <AppText variant="body" style={{ color: colors.onHero }}>
               Dorm expenses, together. See who loaded Meralco last and who owes what, without the
               awkward math.
@@ -158,6 +163,8 @@ export function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  flex: { flex: 1 },
   brand: { gap: spacing.xs, paddingVertical: spacing.xs },
   form: { gap: spacing.md },
   registerRow: {

@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 import { EXPENSE_CATEGORIES, SETTLEMENT_METHODS } from './models';
+
 import { MAX_AMOUNT_CENTAVOS, formatPHP, parsePesoInput } from './money';
+
+const MERALCO_BILLING = ['prepaid', 'postpaid'] as const;
+const SPLIT_MODES = ['equal', 'none'] as const;
 
 /**
  * Shared validation rules (FRONTEND_ARCHITECTURE.md §13). These improve usability only;
@@ -129,6 +133,8 @@ export const registerSchema = z.object({
 export const expenseFormSchema = z
   .object({
     category: z.enum(EXPENSE_CATEGORIES),
+    meralcoBilling: z.enum(MERALCO_BILLING).optional(),
+    splitMode: z.enum(SPLIT_MODES),
     amount: amountSchema,
     payerMemberId: z.string().min(1, 'Choose who paid.'),
     paidAt: z
@@ -136,11 +142,35 @@ export const expenseFormSchema = z
       .refine((d) => d.getTime() <= Date.now() + 5 * 60_000, {
         message: "The payment time can't be in the future.",
       }),
-    participantMemberIds: z.array(z.string()).min(1, 'Choose at least one person to split with.'),
+    participantMemberIds: z.array(z.string()),
     note: optionalText(LIMITS.noteMax, 'Note'),
     externalReference: optionalText(LIMITS.referenceMax, 'Reference'),
   })
   .superRefine((value, ctx) => {
+    if (value.category === 'meralco' && !value.meralcoBilling) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['meralcoBilling'],
+        message: 'Choose prepaid or postpaid.',
+      });
+    }
+    // Postpaid bills are always shared; "no split" only applies to prepaid turns.
+    if (value.meralcoBilling === 'postpaid' && value.splitMode === 'none') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['splitMode'],
+        message: 'Postpaid bills are split between roommates.',
+      });
+    }
+    if (value.splitMode === 'none') return;
+    if (value.participantMemberIds.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['participantMemberIds'],
+        message: 'Choose at least one person to split with.',
+      });
+      return;
+    }
     if (!value.participantMemberIds.includes(value.payerMemberId)) {
       ctx.addIssue({
         code: 'custom',
@@ -148,7 +178,14 @@ export const expenseFormSchema = z
         message: 'Include the person who paid in the split.',
       });
     }
-  });
+  })
+  .transform((value) => ({
+    ...value,
+    // With no split the payer is the only share, whatever was ticked.
+    participantMemberIds:
+      value.splitMode === 'none' ? [value.payerMemberId] : value.participantMemberIds,
+    meralcoBilling: value.category === 'meralco' ? value.meralcoBilling : undefined,
+  }));
 
 export const settlementFormSchema = z
   .object({

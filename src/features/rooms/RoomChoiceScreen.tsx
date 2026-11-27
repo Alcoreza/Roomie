@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { Mascot } from '@/components/brand/Mascot';
 import { ErrorState, LoadingSkeleton } from '@/components/feedback';
 import { AppText, Button, Card, Icon, ListRow, Screen } from '@/components/ui';
 import { useSession, useSignedInUser } from '@/providers/SessionProvider';
@@ -21,6 +22,7 @@ export function RoomChoiceScreen() {
   return (
     <Screen edgeTop testID="room-choice-screen">
       <View style={styles.header}>
+        <Mascot mood="wave" size={110} />
         <AppText variant="display" accessibilityRole="header">
           {`Hi, ${firstName}`}
         </AppText>

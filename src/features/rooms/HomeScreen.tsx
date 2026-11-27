@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Mascot } from '@/components/brand/Mascot';
 import { DemoBanner, ErrorState, SkeletonBlock } from '@/components/feedback';
 import {
   ActionTile,
@@ -50,26 +51,29 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
   return (
     <Screen edgeTop refreshing={refreshing} onRefresh={refresh} testID="home-screen">
       <Appear index={0} style={styles.header}>
-        <View style={styles.headerText}>
-          <AppText variant="subhead" tone="secondary">
-            {`${greeting(now)}, ${firstName}`}
-          </AppText>
-          {room.isPending ? (
-            <SkeletonBlock width="70%" height={30} />
-          ) : room.isError ? (
-            <ErrorState error={room.error} onRetry={() => room.refetch()} compact />
-          ) : (
-            <View style={styles.roomRow}>
-              <Icon name="room" size={22} color={colors.primary} />
-              <AppText
-                variant="title"
-                accessibilityRole="header"
-                numberOfLines={2}
-                style={styles.flex}>
-                {room.data.name}
-              </AppText>
-            </View>
-          )}
+        <View style={styles.headerTop}>
+          <View style={[styles.headerText, styles.flex]}>
+            <AppText variant="subhead" tone="secondary">
+              {`${greeting(now)}, ${firstName}`}
+            </AppText>
+            {room.isPending ? (
+              <SkeletonBlock width="70%" height={30} />
+            ) : room.isError ? (
+              <ErrorState error={room.error} onRetry={() => room.refetch()} compact />
+            ) : (
+              <View style={styles.roomRow}>
+                <Icon name="room" size={22} color={colors.primary} />
+                <AppText
+                  variant="title"
+                  accessibilityRole="header"
+                  numberOfLines={2}
+                  style={styles.flex}>
+                  {room.data.name}
+                </AppText>
+              </View>
+            )}
+          </View>
+          <Mascot mood="happy" size={72} />
         </View>
         {directory ? (
           <AvatarStack people={directory.active.map((m) => ({ id: m.id, name: m.displayName }))} />
@@ -138,6 +142,7 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
 
 const styles = StyleSheet.create({
   header: { gap: spacing.sm, marginTop: spacing.xs },
+  headerTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   headerText: { gap: spacing.xxs },
   roomRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   flex: { flex: 1 },

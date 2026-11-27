@@ -6,6 +6,7 @@ export { BalanceCard } from './BalanceCard';
 export { Button, type ButtonProps } from './Button';
 export { Card } from './Card';
 export { CategoryBadge, CategoryIcon } from './CategoryBadge';
+export { ChoiceCards, type Choice } from './ChoiceCards';
 export { Chip } from './Chip';
 export { ConfirmDialog, SummaryRow } from './ConfirmDialog';
 export { DateTimeField } from './DateTimeField';

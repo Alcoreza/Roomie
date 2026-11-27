@@ -16,3 +16,5 @@ From PRODUCT_PLAN.md §15, plus questions from the build.
 - [ ] 7. PRODUCT_PLAN rule 3 suggests the payer could be excluded from a split, but the
       architecture doc requires the payer to be included. Prototype follows the architecture doc.
 - [ ] 8. Final app name and store identifiers (`com.myroomie.app` placeholder).
+- [ ] 9. Should the app track the prepaid load rotation (whose turn is next) and remind them?
+- [ ] 10. Postpaid bills: track billing month and due date?

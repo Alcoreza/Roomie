@@ -100,4 +100,30 @@ describe('Add Meralco Load form', () => {
     expect(latest?.amountCentavos).toBe(40000);
     expect(latest?.shares.map((s) => s.amountCentavos)).toEqual([10000, 10000, 10000, 10000]);
   });
+
+  it('records a prepaid "no split" turn with no debts', async () => {
+    const backend = getTestBackend();
+    await renderMeralcoForm();
+    await fireEvent.changeText(screen.getByTestId('expense-amount'), '300');
+    await fireEvent.press(screen.getByTestId('split-mode-none'));
+
+    expect(screen.queryByTestId('expense-participants-0')).toBeNull();
+    expect(screen.getByTestId('split-preview-explain')).toHaveTextContent(/Nobody owes anything/);
+
+    await fireEvent.press(screen.getByTestId('expense-review'));
+    await fireEvent.press(await screen.findByTestId('expense-confirm-confirm'));
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+
+    const latest = await backend.repositories.expenses.getLatestMeralco(roomId);
+    expect(latest).toMatchObject({ meralcoBilling: 'prepaid', splitMode: 'none' });
+    expect(latest?.shares).toHaveLength(1);
+  });
+
+  it('always splits a postpaid bill', async () => {
+    await renderMeralcoForm();
+    await fireEvent.press(screen.getByTestId('meralco-billing-postpaid'));
+    expect(screen.queryByTestId('split-mode-none')).toBeNull();
+    expect(screen.getByText('Bill amount')).toBeTruthy();
+    expect(screen.getByTestId('expense-participants-0')).toBeTruthy();
+  });
 });

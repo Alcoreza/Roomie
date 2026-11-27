@@ -14,7 +14,7 @@ import {
   StatusPill,
   SummaryRow,
 } from '@/components/ui';
-import { CATEGORY_LABELS } from '@/domain/labels';
+import { CATEGORY_LABELS, describeSharing } from '@/domain/labels';
 import { formatPHP } from '@/domain/money';
 import type { ID } from '@/domain/models';
 import { canVoidRecord } from '@/domain/permissions';
@@ -94,6 +94,9 @@ export function ExpenseDetailScreen({ roomId, expenseId }: { roomId: ID; expense
         ) : null}
         <View style={styles.summary}>
           <SummaryRow label="Paid by" value={payerName} />
+          {e.category === 'meralco' || e.splitMode === 'none' ? (
+            <SummaryRow label="Type" value={describeSharing(e)} />
+          ) : null}
           <SummaryRow label="Paid on" value={formatDateTime(e.paidAt)} />
           {e.externalReference ? (
             <SummaryRow label="Reference" value={e.externalReference} />
@@ -106,14 +109,20 @@ export function ExpenseDetailScreen({ roomId, expenseId }: { roomId: ID; expense
         </View>
       </Card>
 
-      <SectionHeader title="How it was split" />
-      <AppText variant="subhead" tone="secondary">
-        {`${formatPHP(e.amountCentavos)} ÷ ${e.shares.length} = ${formatPHP(base)} each`}
-        {remainder > 0
-          ? `. The extra ${formatPHP(remainder)} is part of ${payerPossessive} share.`
-          : '.'}
-        {' Shares are saved as they were on the day and never change later.'}
-      </AppText>
+      <SectionHeader title={e.splitMode === 'none' ? 'No split' : 'How it was split'} />
+      {e.splitMode === 'none' ? (
+        <AppText variant="subhead" tone="secondary">
+          {`${payerName} covered the full amount as ${payerIsMe ? 'your' : 'their'} turn, so nobody owes anything for it.`}
+        </AppText>
+      ) : (
+        <AppText variant="subhead" tone="secondary">
+          {`${formatPHP(e.amountCentavos)} ÷ ${e.shares.length} = ${formatPHP(base)} each`}
+          {remainder > 0
+            ? `. The extra ${formatPHP(remainder)} is part of ${payerPossessive} share.`
+            : '.'}
+          {' Shares are saved as they were on the day and never change later.'}
+        </AppText>
+      )}
       <Card padded={false}>
         {e.shares.map((share, index) => {
           const isPayer = share.memberId === e.payerMemberId;

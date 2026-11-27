@@ -130,6 +130,8 @@ export function createSeedDatabase(now: Date = new Date()): MockDatabase {
       roomId: R.narra,
       payerMemberId: payer,
       category,
+      meralcoBilling: category === 'meralco' ? 'prepaid' : undefined,
+      splitMode: 'equal',
       amountCentavos,
       currency: 'PHP',
       paidAt: at(paidAgoMs),
@@ -161,6 +163,11 @@ export function createSeedDatabase(now: Date = new Date()): MockDatabase {
     }),
     expense('meralco', M.carlo, 30000, 3 * DAY + 6 * HOUR, everyone, {
       note: 'Load before the long weekend',
+    }),
+    // Dana's turn in the prepaid rotation: no split, so nobody owes anything for it.
+    expense('meralco', M.dana, 20000, 27 * DAY, [M.dana], {
+      splitMode: 'none',
+      note: 'My turn this week',
     }),
   ];
 
