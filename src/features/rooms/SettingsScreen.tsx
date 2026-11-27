@@ -1,0 +1,178 @@
+import Constants from 'expo-constants';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { DemoBanner } from '@/components/feedback';
+import {
+  AppText,
+  Avatar,
+  Card,
+  Chip,
+  ConfirmDialog,
+  Icon,
+  ListRow,
+  Screen,
+  SectionHeader,
+} from '@/components/ui';
+import { dataDevTools } from '@/data';
+import type { ID } from '@/domain/models';
+import { useSession, useSignedInUser } from '@/providers/SessionProvider';
+import { useToast } from '@/providers/ToastProvider';
+import { spacing, useColors } from '@/theme';
+
+import { useSignOut } from '../auth/hooks';
+import { useMemberDirectory, useRoom } from './hooks';
+
+export function SettingsScreen({ roomId }: { roomId: ID }) {
+  const router = useRouter();
+  const colors = useColors();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const user = useSignedInUser();
+  const { selectRoom } = useSession();
+  const room = useRoom(roomId);
+  const { directory } = useMemberDirectory(roomId);
+  const signOut = useSignOut();
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [failureMode, setFailureMode] = useState(dataDevTools?.getFailureMode() ?? 'none');
+
+  const memberCount = directory?.active.length ?? 0;
+
+  return (
+    <Screen edgeTop testID="settings-screen">
+      <AppText variant="display" accessibilityRole="header">
+        Settings
+      </AppText>
+
+      <SectionHeader title="Room" />
+      <Card padded={false}>
+        <ListRow
+          title={room.data?.name ?? 'Loading…'}
+          subtitle={directory?.current?.role === 'owner' ? 'You own this room' : 'Member'}
+          leading={<Icon name="room" size={22} color={colors.primary} />}
+        />
+        <ListRow
+          title="Members"
+          subtitle={`${memberCount} active ${memberCount === 1 ? 'member' : 'members'}`}
+          leading={<Icon name="members" size={22} color={colors.textSecondary} />}
+          onPress={() => router.push('/members')}
+          divider
+          testID="settings-members"
+        />
+        <ListRow
+          title="Invite roommates"
+          subtitle="Share the join code"
+          leading={<Icon name="invite" size={22} color={colors.textSecondary} />}
+          onPress={() => router.push('/invites')}
+          divider
+          testID="settings-invites"
+        />
+        <ListRow
+          title="Switch room"
+          subtitle="Open another room, create one or join with a code"
+          leading={<Icon name="swap" size={22} color={colors.textSecondary} />}
+          onPress={() => selectRoom(null)}
+          divider
+          testID="settings-switch-room"
+        />
+      </Card>
+
+      <SectionHeader title="Account" />
+      <Card padded={false}>
+        <ListRow
+          title={user.displayName}
+          subtitle={user.email}
+          leading={<Avatar name={user.displayName} seed={directory?.current?.id} size={36} />}
+        />
+        <ListRow
+          title="Sign out"
+          leading={<Icon name="signOut" size={22} color={colors.danger} />}
+          destructive
+          showChevron={false}
+          onPress={() => setConfirmSignOut(true)}
+          divider
+          testID="settings-sign-out"
+        />
+      </Card>
+
+      <SectionHeader title="Privacy" />
+      <Card>
+        <View style={styles.privacy}>
+          <Icon name="shield" size={20} color={colors.textSecondary} />
+          <AppText variant="subhead" tone="secondary" style={styles.flex}>
+            Only members of a room can see its expenses and payments. MyRoomie only keeps your name
+            and email, never your Meralco, bank, card or e-wallet logins, and it never moves money.
+          </AppText>
+        </View>
+      </Card>
+
+      {dataDevTools ? (
+        <>
+          <SectionHeader title="Developer tools" />
+          <Card>
+            <View style={styles.dev}>
+              <AppText variant="subhead" tone="secondary">
+                Simulate server problems to check loading, error and retry states.
+              </AppText>
+              <View
+                style={styles.chips}
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Simulated failure">
+                {(['none', 'network', 'not_found'] as const).map((mode) => (
+                  <Chip
+                    key={mode}
+                    label={{ none: 'Normal', network: 'Offline', not_found: 'Not found' }[mode]}
+                    selected={failureMode === mode}
+                    onPress={() => {
+                      dataDevTools?.setFailureMode(mode);
+                      setFailureMode(mode);
+                      void queryClient.invalidateQueries();
+                    }}
+                  />
+                ))}
+              </View>
+              <ListRow
+                title="Reset demo data"
+                subtitle="Restore the sample room, expenses and payments"
+                leading={<Icon name="refresh" size={22} color={colors.textSecondary} />}
+                showChevron={false}
+                onPress={() => {
+                  dataDevTools?.resetData();
+                  setFailureMode('none');
+                  void queryClient.invalidateQueries();
+                  toast.show('Demo data reset', 'info');
+                }}
+                testID="settings-reset-data"
+              />
+            </View>
+          </Card>
+        </>
+      ) : null}
+
+      <DemoBanner />
+      <AppText variant="footnote" tone="muted" align="center">
+        {`MyRoomie ${Constants.expoConfig?.version ?? ''}`}
+      </AppText>
+
+      <ConfirmDialog
+        visible={confirmSignOut}
+        title="Sign out?"
+        message="You can sign back in at any time. In demo mode, changes you made are kept until the app restarts."
+        confirmLabel="Sign out"
+        destructive
+        loading={signOut.isPending}
+        onCancel={() => setConfirmSignOut(false)}
+        onConfirm={() => signOut.mutate()}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  privacy: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
+  flex: { flex: 1 },
+  dev: { gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+});

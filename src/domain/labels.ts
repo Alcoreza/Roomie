@@ -1,0 +1,51 @@
+import type { ActivityType, ExpenseCategory, SettlementMethod } from './models';
+
+export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
+  meralco: 'Meralco',
+  water: 'Water',
+  internet: 'Internet',
+  groceries: 'Groceries & supplies',
+  rent: 'Rent',
+  other: 'Other',
+};
+
+export const METHOD_LABELS: Record<SettlementMethod, string> = {
+  cash: 'Cash',
+  gcash: 'GCash',
+  maya: 'Maya',
+  bank: 'Bank transfer',
+  other: 'Other',
+};
+
+/** History filter groups (FRONTEND_ARCHITECTURE.md §11). */
+export type HistoryFilter = 'all' | 'meralco' | 'utilities' | 'other';
+
+export const HISTORY_FILTERS: readonly { value: HistoryFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'meralco', label: 'Meralco' },
+  { value: 'utilities', label: 'Utilities' },
+  { value: 'other', label: 'Other' },
+];
+
+export function matchesHistoryFilter(category: ExpenseCategory, filter: HistoryFilter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'meralco':
+      return category === 'meralco';
+    case 'utilities':
+      return category === 'water' || category === 'internet';
+    case 'other':
+      return category === 'groceries' || category === 'rent' || category === 'other';
+  }
+}
+
+export const ACTIVITY_VERBS: Record<ActivityType, string> = {
+  room_created: 'created the room',
+  member_joined: 'joined the room',
+  expense_created: 'added',
+  expense_voided: 'voided',
+  settlement_recorded: 'recorded a payment',
+  settlement_voided: 'voided a payment',
+  invite_regenerated: 'made a new invite code',
+};

@@ -1,0 +1,54 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/ui/AppText';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { radius, spacing, useColors } from '@/theme';
+
+export interface EmptyStateProps {
+  icon: IconName;
+  title: string;
+  message?: string;
+  action?: ReactNode;
+  testID?: string;
+  compact?: boolean;
+}
+
+export function EmptyState({ icon, title, message, action, testID, compact }: EmptyStateProps) {
+  const colors = useColors();
+  return (
+    <View testID={testID} style={[styles.container, compact ? styles.compact : null]}>
+      <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}>
+        <Icon name={icon} size={28} color={colors.onPrimarySoft} />
+      </View>
+      <AppText variant="headline" align="center" accessibilityRole="header">
+        {title}
+      </AppText>
+      {message ? (
+        <AppText variant="subhead" tone="secondary" align="center">
+          {message}
+        </AppText>
+      ) : null}
+      {action ? <View style={styles.action}>{action}</View> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: 'center',
+    paddingVertical: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.xs,
+  },
+  compact: { paddingVertical: spacing.md },
+  iconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  action: { marginTop: spacing.sm, alignSelf: 'stretch' },
+});

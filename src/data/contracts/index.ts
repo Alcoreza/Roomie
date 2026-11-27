@@ -1,0 +1,109 @@
+import type {
+  ActivityEvent,
+  CreateExpenseInput,
+  CreateSettlementInput,
+  Expense,
+  ID,
+  PairwiseBalance,
+  Room,
+  RoomInvite,
+  RoomMember,
+  Settlement,
+  User,
+} from '@/domain/models';
+
+/**
+ * Repository contracts (FRONTEND_ARCHITECTURE.md §7). UI code depends on these interfaces only.
+ * Mock implementations live in src/data/mock; HTTP implementations replace them later.
+ * Every room-scoped call must be authorised again by the backend.
+ */
+
+export type RepositoryErrorCode =
+  | 'network'
+  | 'not_found'
+  | 'forbidden'
+  | 'invalid_credentials'
+  | 'already_exists'
+  | 'invalid_code'
+  | 'expired_code'
+  | 'validation';
+
+export class RepositoryError extends Error {
+  constructor(
+    public readonly code: RepositoryErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'RepositoryError';
+  }
+}
+
+export function isRepositoryError(error: unknown): error is RepositoryError {
+  return error instanceof RepositoryError;
+}
+
+export interface AuthRepository {
+  signIn(input: { email: string; password: string }): Promise<User>;
+  register(input: { displayName: string; email: string; password: string }): Promise<User>;
+  signOut(): Promise<void>;
+  /** Demo accounts offered on the sign-in screen. Empty when connected to a real backend. */
+  listDemoAccounts(): Promise<Pick<User, 'id' | 'displayName' | 'email'>[]>;
+}
+
+export interface InvitePreview {
+  roomId: ID;
+  roomName: string;
+  activeMemberCount: number;
+  alreadyMember: boolean;
+}
+
+export interface RoomRepository {
+  listForUser(userId: ID): Promise<Room[]>;
+  getById(roomId: ID): Promise<Room>;
+  create(input: { name: string; ownerUserId: ID }): Promise<Room>;
+  /** Looks up a join code so the person can confirm the room before joining. */
+  previewByCode(code: string): Promise<InvitePreview>;
+  joinByCode(input: { userId: ID; code: string }): Promise<Room>;
+  listMembers(roomId: ID): Promise<RoomMember[]>;
+  getInvite(roomId: ID): Promise<RoomInvite>;
+  regenerateInvite(input: { roomId: ID; actorMemberId: ID }): Promise<RoomInvite>;
+}
+
+export interface ExpenseRepository {
+  list(roomId: ID): Promise<Expense[]>;
+  getById(expenseId: ID): Promise<Expense>;
+  getLatestMeralco(roomId: ID): Promise<Expense | null>;
+  create(input: CreateExpenseInput): Promise<Expense>;
+  void(expenseId: ID, actorMemberId: ID): Promise<void>;
+}
+
+export interface SettlementRepository {
+  list(roomId: ID): Promise<Settlement[]>;
+  create(input: CreateSettlementInput): Promise<Settlement>;
+  void(settlementId: ID, actorMemberId: ID): Promise<void>;
+}
+
+export interface BalanceRepository {
+  getRoomBalances(roomId: ID): Promise<PairwiseBalance[]>;
+}
+
+export interface ActivityRepository {
+  list(roomId: ID, options?: { limit?: number }): Promise<ActivityEvent[]>;
+}
+
+export interface Repositories {
+  auth: AuthRepository;
+  rooms: RoomRepository;
+  expenses: ExpenseRepository;
+  settlements: SettlementRepository;
+  balances: BalanceRepository;
+  activity: ActivityRepository;
+}
+
+/** Development-only controls. `null` outside development or in API mode. */
+export interface DataDevTools {
+  setFailureMode(mode: 'none' | 'network' | 'not_found'): void;
+  getFailureMode(): 'none' | 'network' | 'not_found';
+  setLatencyEnabled(enabled: boolean): void;
+  resetData(): void;
+}
