@@ -56,6 +56,9 @@ export function ExpenseDetailScreen({ roomId, expenseId }: { roomId: ID; expense
   const nameOf = (id: ID) =>
     directory?.current?.id === id ? 'You' : (directory?.nameOf(id) ?? 'Loading…');
   const payerName = nameOf(e.payerMemberId);
+  const payerIsMe = e.payerMemberId === directory?.current?.id;
+  const payerObject = payerIsMe ? 'you' : payerName;
+  const payerPossessive = payerIsMe ? 'your' : `${payerName}'s`;
   const voided = e.status === 'voided';
   const base = Math.floor(e.amountCentavos / e.shares.length);
   const remainder = e.amountCentavos - base * e.shares.length;
@@ -83,7 +86,7 @@ export function ExpenseDetailScreen({ roomId, expenseId }: { roomId: ID; expense
           <View style={styles.voided} accessibilityRole="alert">
             <StatusPill label="Voided" tone="danger" icon="void" />
             <AppText variant="footnote" tone="secondary">
-              {`Voided by ${nameOf(e.voidedByMemberId ?? '')} on ${formatDateTime(
+              {`Voided by ${e.voidedByMemberId === directory?.current?.id ? 'you' : nameOf(e.voidedByMemberId ?? '')} on ${formatDateTime(
                 e.voidedAt ?? e.createdAt,
               )}. It no longer affects balances but stays in the history.`}
             </AppText>
@@ -107,7 +110,7 @@ export function ExpenseDetailScreen({ roomId, expenseId }: { roomId: ID; expense
       <AppText variant="subhead" tone="secondary">
         {`${formatPHP(e.amountCentavos)} ÷ ${e.shares.length} = ${formatPHP(base)} each`}
         {remainder > 0
-          ? `. The extra ${formatPHP(remainder)} is part of ${payerName}'s share.`
+          ? `. The extra ${formatPHP(remainder)} is part of ${payerPossessive} share.`
           : '.'}
         {' Shares are saved as they were on the day and never change later.'}
       </AppText>
@@ -128,16 +131,20 @@ export function ExpenseDetailScreen({ roomId, expenseId }: { roomId: ID; expense
               accessibilityLabel={
                 isPayer
                   ? `${name}, payer, own share ${formatPHP(share.amountCentavos)} covered`
-                  : `${name} owes ${payerName} ${formatPHP(share.amountCentavos)}`
+                  : `${name} ${name === 'You' ? 'owe' : 'owes'} ${payerObject} ${formatPHP(share.amountCentavos)}`
               }>
-              <Avatar name={name} seed={share.memberId} size={32} />
+              <Avatar
+                name={directory?.nameOf(share.memberId) ?? name}
+                seed={share.memberId}
+                size={32}
+              />
               <View style={styles.flex}>
                 <AppText variant="body">{name}</AppText>
                 {isPayer ? (
                   <StatusPill label="Payer · share covered" tone="primary" />
                 ) : (
                   <AppText variant="footnote" tone="secondary">
-                    {`Owes ${payerName}${voided ? ' (voided)' : ''}`}
+                    {`${name === 'You' ? 'Owe' : 'Owes'} ${payerObject}${voided ? ' (voided)' : ''}`}
                   </AppText>
                 )}
               </View>
@@ -167,7 +174,7 @@ export function ExpenseDetailScreen({ roomId, expenseId }: { roomId: ID; expense
       <ConfirmDialog
         visible={confirmVoid}
         title="Void this expense?"
-        message={`${formatPHP(e.amountCentavos)} ${CATEGORY_LABELS[e.category]} paid by ${payerName}. It will stop counting toward balances, but it stays in the history as voided.`}
+        message={`${formatPHP(e.amountCentavos)} ${CATEGORY_LABELS[e.category]} paid by ${payerObject}. It will stop counting toward balances, but it stays in the history as voided.`}
         confirmLabel="Void expense"
         destructive
         loading={voidExpense.isPending}

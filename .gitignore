@@ -46,3 +46,8 @@ example
 .env
 .env.*
 !.env.example
+
+# Obsidian personal workspace state
+docs/obsidian/.obsidian/workspace*.json
+docs/obsidian/.obsidian/cache
+docs/obsidian/.trash/

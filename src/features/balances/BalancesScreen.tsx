@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { EmptyState, ErrorState, LoadingSkeleton, describeError } from '@/components/feedback';
 import {
@@ -21,7 +20,6 @@ import type { ID, PairwiseBalance, Settlement } from '@/domain/models';
 import { canVoidRecord } from '@/domain/permissions';
 import { useToast } from '@/providers/ToastProvider';
 import { formatDateTime } from '@/utils/dates';
-import { spacing } from '@/theme';
 
 import { useMemberDirectory } from '../rooms/hooks';
 import { useSettlements, useVoidSettlement } from '../settlements/hooks';
@@ -61,27 +59,25 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
   const renderBalance = (b: PairwiseBalance) => {
     const id = pairId(b);
     return (
-      <View key={id}>
-        <BalanceCard
-          debtor={{ id: b.debtorMemberId, name: nameOf(b.debtorMemberId) }}
-          creditor={{ id: b.creditorMemberId, name: nameOf(b.creditorMemberId) }}
-          amountCentavos={b.amountCentavos}
-          currentMemberId={me ?? ''}
-          onPress={() => setExpanded(expanded === id ? null : id)}
-          onRecordPayment={() => recordPayment(b)}
-          testID={`balance-${id}`}
-        />
-        {expanded === id ? (
-          <Card tone="muted" style={styles.breakdown}>
-            <PairBreakdown
-              roomId={roomId}
-              debtorId={b.debtorMemberId}
-              creditorId={b.creditorMemberId}
-              nameOf={nameOf}
-            />
-          </Card>
-        ) : null}
-      </View>
+      <BalanceCard
+        key={id}
+        debtor={{ id: b.debtorMemberId, name: nameOf(b.debtorMemberId) }}
+        creditor={{ id: b.creditorMemberId, name: nameOf(b.creditorMemberId) }}
+        amountCentavos={b.amountCentavos}
+        currentMemberId={me ?? ''}
+        expanded={expanded === id}
+        onToggleDetails={() => setExpanded(expanded === id ? null : id)}
+        details={
+          <PairBreakdown
+            roomId={roomId}
+            debtorId={b.debtorMemberId}
+            creditorId={b.creditorMemberId}
+            nameOf={nameOf}
+          />
+        }
+        onRecordPayment={() => recordPayment(b)}
+        testID={`balance-${id}`}
+      />
     );
   };
 
@@ -235,7 +231,3 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  breakdown: { marginTop: -spacing.xs, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
-});

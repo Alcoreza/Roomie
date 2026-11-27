@@ -41,7 +41,7 @@ export const ExpenseRow = memo(function ExpenseRow({
         <AppText variant="bodyStrong" numberOfLines={1} style={voided ? styles.voidedText : null}>
           {label}
         </AppText>
-        <AppText variant="footnote" tone="muted" numberOfLines={1}>
+        <AppText variant="footnote" tone="muted" numberOfLines={2}>
           {`${payerName} paid · ${formatDateTime(expense.paidAt)}`}
         </AppText>
         {voided ? <StatusPill label="Voided" tone="danger" icon="void" /> : null}

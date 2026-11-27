@@ -1,56 +1,130 @@
-# Welcome to your Expo app 👋
+# MyRoomie — Dorm Expenses Together
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A private shared-expense app for 3–4 person dorm rooms. It answers one question first:
+**who loaded Meralco last, how much, and who owes what?**
 
-## Get started
+This is the **frontend prototype**. It runs entirely on demo data inside the app. There is no
+real backend, sign-in provider, file upload, notification service or payment gateway yet.
 
-1. Install dependencies
+- Product rules: `PRODUCT_PLAN.md` · Implementation brief: `FRONTEND_ARCHITECTURE.md`
+  (both in `D:\Documents\Development\Plans\Roomie`)
+- Project notes for Obsidian: [`docs/obsidian`](docs/obsidian/Home.md)
 
-   ```bash
-   npm install
-   ```
+## Requirements
 
-2. Start the app
+- Node.js 20 or newer (built with Node 24) and npm
+- The **Expo Go** app on an Android phone or iPhone (SDK 58)
+- Phone and computer on the same Wi-Fi network
 
-   ```bash
-   npx expo start
-   ```
+## Install
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+npm install
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Optional: copy `.env.example` to `.env.local`. The defaults already use demo data.
 
-### Other setup steps
+## Run in Expo Go
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```powershell
+npm start
+```
 
-## Learn more
+Scan the QR code with Expo Go (Android) or the Camera app (iPhone). If the phone can't connect
+over Wi-Fi, try `npx expo start --tunnel`.
 
-To learn more about developing your project with Expo, look at the following resources:
+Other targets:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```powershell
+npm run android   # Android emulator
+npm run ios       # iOS simulator (macOS only)
+npm run web       # browser preview (layout differs from phones)
+```
 
-## Join the community
+## Try the 7-step flow
 
-Join our community of developers creating universal apps.
+1. On the sign-in screen tap a demo roommate (Alex is the room owner), or create an account.
+   Any password works in demo mode and nothing is stored.
+2. Open **Narra Hall · Room 304**, or create a room, or join with code `ACAC24`.
+3. **Home** shows who added the latest Meralco load, the amount, the time, and how many
+   roommates have settled.
+4. Tap **Add Meralco Load**, enter an amount and watch the equal-split preview. Review, then
+   confirm.
+5. **History** lists every expense (filters: All, Meralco, Utilities, Other). Tap one for details.
+6. **Balances** shows who owes whom. Tap a balance to see what makes it up.
+7. Tap **Record payment** on a balance, review, and confirm. The balance drops once.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Reset demo data
+
+- Restart the app (data lives in memory only), or
+- in a development build: **Settings → Developer tools → Reset demo data**.
+
+Developer tools can also simulate **Offline** and **Not found** responses to check loading,
+error and retry states.
+
+## Check the code
+
+```powershell
+npm run typecheck     # TypeScript strict, no emit
+npm run lint          # ESLint (Expo config + architecture import rules)
+npm run format:check  # Prettier
+npm test              # Jest + React Native Testing Library
+npm run check         # all of the above
+```
+
+## How it's built
+
+| Concern           | Choice                                                                          |
+| ----------------- | ------------------------------------------------------------------------------- |
+| Framework         | Expo SDK 58, React Native 0.88, React 19, TypeScript strict                     |
+| Navigation        | Expo Router (file routes in `src/app`, native tabs, protected route groups)     |
+| Server-like state | TanStack Query (keys and invalidation in `src/features/queryKeys.ts`)           |
+| Forms             | React Hook Form + Zod (`src/domain/schemas.ts`)                                 |
+| Session           | Small React context (`src/providers/SessionProvider.tsx`)                       |
+| Styling           | `StyleSheet` + tokens in `src/theme`, components in `src/components`            |
+| Data              | Repository contracts in `src/data/contracts`, in-memory mock in `src/data/mock` |
+
+```
+src/
+  app/          route files only (thin)
+  features/     screens, feature components and hooks per area
+  components/   ui/ (Button, Card, MoneyField…) and feedback/ (Empty, Error, Loading)
+  domain/       models, money, splitExpenseEqually, calculatePairwiseBalances, schemas
+  data/         contracts, mock backend, implementation selector
+  providers/    query client, session, toast
+  theme/        colors, spacing, typography
+  config/env.ts validated public configuration
+```
+
+Rules the code follows:
+
+- Money is always integer **centavos**; `formatPHP` is the only place that formats pesos.
+- Screens never import mock fixtures, AsyncStorage or a backend SDK (ESLint blocks it).
+- Splits and balances are pure functions in `src/domain`, with tests.
+- Ledger records are never deleted in the UI; voiding is explicit and stays visible.
+- Every create sends an idempotency key, and confirm buttons ignore double taps.
+- Route guards are for UX only; the future backend must authorise every request.
+
+## Data and privacy notes
+
+- Only a display name and email are collected. No phone number, school or address.
+- The app never asks for Meralco, bank, card or e-wallet logins, and never moves money.
+- `EXPO_PUBLIC_*` values are readable by anyone who installs the app. Never put secrets there.
+- Before public release: real managed auth with email verification, server-side authorisation
+  (row-level security), rate limits, privacy policy and terms, account deletion and export.
+  See `docs/obsidian/Progress/Roadmap.md`.
+
+## Building an APK later
+
+Use EAS Build (`npx eas-cli@latest build -p android --profile preview`) after adding an
+`eas.json` with an internal `apk` profile. Confirm the app identifier first: `com.myroomie.app`
+in `app.config.ts` is a placeholder and can't change after the first store upload.
+
+## Manual device checklist (small screens)
+
+- [ ] Small Android (about 360×640) and iPhone SE size: no clipped text or buttons
+- [ ] Largest system font size: text wraps, nothing overlaps
+- [ ] Keyboard never covers the focused field or the review button
+- [ ] TalkBack / VoiceOver read amounts, owe/owed labels and button names
+- [ ] Dark mode and light mode both readable
+- [ ] Offline simulation shows a retry, and retry recovers

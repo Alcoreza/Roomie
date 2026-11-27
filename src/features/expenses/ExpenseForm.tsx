@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
@@ -82,6 +82,8 @@ function ExpenseFormInner({
   const current = directory.current!;
   // One key per form visit: a double tap or retry can never create two expenses.
   const [idempotencyKey] = useState(newIdempotencyKey);
+  // Synchronous guard: a fast double tap fires twice before React re-renders.
+  const inFlight = useRef(false);
   const [confirming, setConfirming] = useState<ExpenseFormOutput | null>(null);
 
   const { control, handleSubmit, formState, setValue, getValues } = useForm<
@@ -138,7 +140,8 @@ function ExpenseFormInner({
   const openConfirm = handleSubmit((values) => setConfirming(values));
 
   const save = () => {
-    if (!confirming || createExpense.isPending) return;
+    if (!confirming || createExpense.isPending || inFlight.current) return;
+    inFlight.current = true;
     createExpense.mutate(
       {
         roomId,
@@ -153,6 +156,9 @@ function ExpenseFormInner({
         idempotencyKey,
       },
       {
+        onSettled: () => {
+          inFlight.current = false;
+        },
         onSuccess: (expense) => {
           setConfirming(null);
           toast.show(
@@ -284,7 +290,8 @@ function ExpenseFormInner({
         shares={preview.shares}
         totalCentavos={preview.total}
         payerMemberId={payerId}
-        nameOf={(id) => (id === current.id ? 'You' : directory.nameOf(id))}
+        nameOf={directory.nameOf}
+        currentMemberId={current.id}
         hint={preview.hint}
       />
 

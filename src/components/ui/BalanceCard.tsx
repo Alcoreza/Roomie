@@ -1,12 +1,14 @@
-import { StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatPHP } from '@/domain/money';
-import { spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Card } from './Card';
+import { Icon } from './Icon';
 import { StatusPill } from './StatusPill';
 
 export interface BalanceCardProps {
@@ -16,20 +18,30 @@ export interface BalanceCardProps {
   /** The signed-in member, used to phrase the card as "You owe" / "owes you". */
   currentMemberId: string;
   onRecordPayment?: () => void;
-  onPress?: () => void;
+  /** Shows or hides `details` (the breakdown of this balance). */
+  onToggleDetails?: () => void;
+  expanded?: boolean;
+  details?: ReactNode;
   testID?: string;
 }
 
-/** One pairwise balance. Wording and an explicit label carry the direction, not just colour. */
+/**
+ * One pairwise balance. Wording and an explicit label carry the direction, not just colour.
+ * The summary row and the "Record payment" button are separate controls so screen readers can
+ * reach both.
+ */
 export function BalanceCard({
   debtor,
   creditor,
   amountCentavos,
   currentMemberId,
   onRecordPayment,
-  onPress,
+  onToggleDetails,
+  expanded = false,
+  details,
   testID,
 }: BalanceCardProps) {
+  const colors = useColors();
   const youOwe = debtor.id === currentMemberId;
   const owedToYou = creditor.id === currentMemberId;
   const sentence = youOwe
@@ -40,34 +52,51 @@ export function BalanceCard({
   const tone = youOwe ? 'negative' : owedToYou ? 'positive' : 'default';
   const amount = formatPHP(amountCentavos);
 
-  return (
-    <Card
-      testID={testID}
-      onPress={onPress}
-      accessibilityLabel={`${sentence} ${amount}`}
-      accessibilityHint={onPress ? 'Shows what makes up this balance' : undefined}>
-      <View style={styles.row}>
-        <Avatar
-          name={youOwe ? creditor.name : debtor.name}
-          seed={youOwe ? creditor.id : debtor.id}
-        />
-        <View style={styles.text}>
-          <AppText variant="body">{sentence}</AppText>
-          {youOwe || owedToYou ? (
-            <StatusPill
-              label={youOwe ? 'You owe' : 'Owed to you'}
-              tone={youOwe ? 'negative' : 'positive'}
-            />
-          ) : null}
-        </View>
-        <AppText
-          variant="headline"
-          numeric
-          tone={tone === 'default' ? 'default' : tone}
-          accessibilityElementsHidden>
-          {amount}
-        </AppText>
+  const summary = (
+    <View style={styles.row}>
+      <Avatar name={youOwe ? creditor.name : debtor.name} seed={youOwe ? creditor.id : debtor.id} />
+      <View style={styles.text}>
+        <AppText variant="body">{sentence}</AppText>
+        {youOwe || owedToYou ? (
+          <StatusPill
+            label={youOwe ? 'You owe' : 'Owed to you'}
+            tone={youOwe ? 'negative' : 'positive'}
+          />
+        ) : null}
       </View>
+      <AppText variant="headline" numeric tone={tone === 'default' ? 'default' : tone}>
+        {amount}
+      </AppText>
+      {onToggleDetails ? (
+        <Icon
+          name="chevronRight"
+          size={16}
+          color={colors.textMuted}
+          style={expanded ? styles.chevronOpen : styles.chevronClosed}
+        />
+      ) : null}
+    </View>
+  );
+
+  return (
+    <Card testID={testID}>
+      {onToggleDetails ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${sentence} ${amount}`}
+          accessibilityHint={expanded ? 'Hides the breakdown' : 'Shows what makes up this balance'}
+          accessibilityState={{ expanded }}
+          onPress={onToggleDetails}
+          style={({ pressed }) => (pressed ? styles.pressed : null)}
+          testID={testID ? `${testID}-toggle` : undefined}>
+          {summary}
+        </Pressable>
+      ) : (
+        <View accessible accessibilityLabel={`${sentence} ${amount}`}>
+          {summary}
+        </View>
+      )}
+      {expanded && details ? details : null}
       {onRecordPayment ? (
         <Button
           title="Record payment"
@@ -86,4 +115,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   text: { flex: 1, gap: spacing.xxs },
   action: { marginTop: spacing.sm },
+  pressed: { opacity: 0.7 },
+  chevronClosed: { transform: [{ rotate: '90deg' }] },
+  chevronOpen: { transform: [{ rotate: '-90deg' }] },
 });

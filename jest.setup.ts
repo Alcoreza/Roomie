@@ -9,6 +9,15 @@ jest.mock('expo-crypto', () => {
   };
 });
 
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const Picker = (props: { testID?: string }) => {
+    const { createElement } = jest.requireActual<typeof import('react')>('react');
+    return createElement(View, { testID: props.testID });
+  };
+  return { __esModule: true, default: Picker, DateTimePickerAndroid: { open: jest.fn() } };
+});
+
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
@@ -16,3 +25,9 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
+
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual<{ default: object }>('react-native-safe-area-context/jest/mock').default,
+);
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

@@ -9,7 +9,10 @@ export interface SplitPreviewProps {
   shares: ExpenseShare[] | null;
   totalCentavos: number | null;
   payerMemberId: ID;
+  /** Real display names (used for avatars too). */
   nameOf: (id: ID) => string;
+  /** The signed-in member, shown as "You". */
+  currentMemberId?: ID;
   /** Message to show when no preview can be computed yet. */
   hint?: string;
   testID?: string;
@@ -24,6 +27,7 @@ export function SplitPreview({
   totalCentavos,
   payerMemberId,
   nameOf,
+  currentMemberId,
   hint,
   testID = 'split-preview',
 }: SplitPreviewProps) {
@@ -41,7 +45,11 @@ export function SplitPreview({
 
   const base = Math.floor(totalCentavos / shares.length);
   const remainder = totalCentavos - base * shares.length;
-  const payerName = nameOf(payerMemberId);
+  const payerIsMe = payerMemberId === currentMemberId;
+  // Subject form ("You"), object form ("you") and possessive ("your") for natural sentences.
+  const label = (id: ID) => (id === currentMemberId ? 'You' : nameOf(id));
+  const payerObject = payerIsMe ? 'you' : nameOf(payerMemberId);
+  const payerPossessive = payerIsMe ? 'your' : `${nameOf(payerMemberId)}'s`;
   const othersOwe =
     totalCentavos - (shares.find((s) => s.memberId === payerMemberId)?.amountCentavos ?? 0);
 
@@ -57,13 +65,13 @@ export function SplitPreview({
         testID={`${testID}-explain`}>
         {`${formatPHP(totalCentavos)} ÷ ${shares.length} ${shares.length === 1 ? 'person' : 'people'} = ${formatPHP(base)} each`}
         {remainder > 0
-          ? `. The extra ${formatPHP(remainder)} goes to ${payerName}'s share because they paid.`
+          ? `. The extra ${formatPHP(remainder)} goes to ${payerPossessive} share because ${payerIsMe ? 'you' : 'they'} paid.`
           : '.'}
       </AppText>
       <View style={styles.rows}>
         {shares.map((share) => {
           const isPayer = share.memberId === payerMemberId;
-          const name = nameOf(share.memberId);
+          const name = label(share.memberId);
           return (
             <View
               key={share.memberId}
@@ -72,16 +80,18 @@ export function SplitPreview({
               accessibilityLabel={
                 isPayer
                   ? `${name}, paid, own share ${formatPHP(share.amountCentavos)} already covered`
-                  : `${name} owes ${payerName} ${formatPHP(share.amountCentavos)}`
+                  : `${name} ${share.memberId === currentMemberId ? 'owe' : 'owes'} ${payerObject} ${formatPHP(share.amountCentavos)}`
               }
               testID={`${testID}-row`}>
-              <Avatar name={name} seed={share.memberId} size={28} />
+              <Avatar name={nameOf(share.memberId)} seed={share.memberId} size={28} />
               <View style={styles.rowText}>
                 <AppText variant="body" numberOfLines={1}>
                   {name}
                 </AppText>
                 <AppText variant="footnote" tone={isPayer ? 'muted' : 'secondary'}>
-                  {isPayer ? 'Paid · own share already covered' : `Owes ${payerName}`}
+                  {isPayer
+                    ? 'Paid · own share already covered'
+                    : `${share.memberId === currentMemberId ? 'Owe' : 'Owes'} ${payerObject}`}
                 </AppText>
               </View>
               <AppText variant="bodyStrong" numeric>
@@ -93,7 +103,7 @@ export function SplitPreview({
       </View>
       <View style={[styles.total, { borderTopColor: colors.border }]}>
         <AppText variant="subhead" tone="secondary" style={styles.rowText}>
-          {`Others owe ${payerName}`}
+          {`Others owe ${payerObject}`}
         </AppText>
         <AppText variant="headline" numeric testID={`${testID}-others-owe`}>
           {formatPHP(othersOwe)}

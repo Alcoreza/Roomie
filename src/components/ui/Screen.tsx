@@ -13,6 +13,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { maxContentWidth, screenPadding, spacing, useColors } from '@/theme';
 
+/** On web, native tabs render as a top bar; keep content clear of it. Phones are unaffected. */
+export const webTabBarOffset = Platform.OS === 'web' ? 56 : 0;
+
 export interface ScreenProps {
   children: ReactNode;
   /** Scrolls by default. Use false for screens that host their own list. */
@@ -47,7 +50,7 @@ export function Screen({
 
   const inner = [
     styles.content,
-    edgeTop ? { paddingTop: insets.top + spacing.md } : null,
+    edgeTop ? { paddingTop: insets.top + spacing.md + webTabBarOffset } : null,
     !footer ? { paddingBottom: insets.bottom + spacing.xl } : null,
     contentStyle,
   ];

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/feedback';
 import { AppText, Button, Chip } from '@/components/ui';
+import { webTabBarOffset } from '@/components/ui/Screen';
 import { HISTORY_FILTERS, matchesHistoryFilter, type HistoryFilter } from '@/domain/labels';
 import type { Expense, ID } from '@/domain/models';
 import { maxContentWidth, radius, screenPadding, spacing, useColors } from '@/theme';
@@ -51,7 +52,7 @@ export function HistoryScreen({ roomId }: { roomId: ID }) {
   );
 
   const header = (
-    <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
+    <View style={[styles.header, { paddingTop: insets.top + spacing.md + webTabBarOffset }]}>
       <AppText variant="display" accessibilityRole="header">
         History
       </AppText>

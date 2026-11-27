@@ -124,25 +124,25 @@ export function LatestMeralcoCard({ roomId }: { roomId: ID }) {
                   const name = directory?.shortNameOf(share.memberId) ?? '…';
                   return (
                     <AppText key={share.memberId} variant="footnote" tone="secondary" numeric>
-                      {`${settled ? '✓' : '○'} ${name} ${formatPHP(share.amountCentavos)} ${
-                        settled ? 'settled' : 'not yet'
+                      {`${settled ? '✓' : '○'} ${name} · ${formatPHP(share.amountCentavos)} share · ${
+                        settled ? 'settled up' : 'still owes'
                       }`}
                     </AppText>
                   );
                 })}
               </View>
+              <AppText variant="caption" tone="muted">
+                {`Settled up means they don't owe ${payerIsMe ? 'you' : payerName} anything overall right now.`}
+              </AppText>
             </>
           ) : (
             <SkeletonBlock width="50%" height={12} />
           )}
         </View>
       ) : null}
-      <Button
-        title="View details"
-        variant="ghost"
-        onPress={() => router.push(`/expenses/${expense.id}`)}
-        style={styles.details}
-      />
+      <AppText variant="subhead" tone="primary" style={styles.details}>
+        {'View details ›'}
+      </AppText>
     </Card>
   );
 }
@@ -168,5 +168,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   status: { marginTop: spacing.sm, gap: spacing.xs },
   shareList: { gap: 2 },
-  details: { marginTop: spacing.xs, alignSelf: 'flex-start', paddingHorizontal: 0 },
+  details: { marginTop: spacing.sm },
 });

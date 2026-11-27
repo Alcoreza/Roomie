@@ -28,6 +28,8 @@ module.exports = defineConfig([
   },
   {
     files: ['src/app/**', 'src/features/**', 'src/components/**', 'src/hooks/**'],
+    // Tests may use seed IDs to set up scenarios.
+    ignores: ['**/__tests__/**'],
     rules: {
       'no-restricted-imports': ['error', uiBoundary],
     },

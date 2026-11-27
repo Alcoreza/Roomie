@@ -1,0 +1,16 @@
+---
+tags: [progress]
+---
+
+# Progress log
+
+## 2026-11-27: Frontend prototype, first pass
+
+- Created the Expo project (SDK 58) in this repository.
+- Steps 1–4 of FRONTEND_ARCHITECTURE.md §16 built: shell, domain + mock layer, Meralco flow,
+  balances and settlements, general expenses, activity, settings, members, invites.
+- Step 5 quality pass: loading/empty/error states, accessibility labels, keyboard handling,
+  duplicate-submit guards, dev failure switch, README.
+- Checks: type check, lint, Prettier and Jest all pass. Android bundle exports.
+
+Next: see [[Roadmap]].
