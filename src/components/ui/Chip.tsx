@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { radius, spacing, touchTarget, useColors } from '@/theme';
+import { fonts, radius, spacing, touchTarget, useColors } from '@/theme';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
@@ -53,7 +53,7 @@ export function Chip({
         variant="subhead"
         style={{
           color: selected ? colors.onPrimarySoft : colors.text,
-          fontWeight: selected ? '600' : '400',
+          fontFamily: selected ? fonts.bodyBold : fonts.body,
         }}>
         {label}
       </AppText>

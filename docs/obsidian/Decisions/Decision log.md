@@ -6,6 +6,13 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: Calm Dusk theme with Nunito fonts
+
+- Context: the first UI felt flat; the person asked for more life and a style calm on the eyes.
+- Decision: warm cream / soft ink backgrounds, dusty-blue primary, one gradient hero card per
+  screen, pastel category tints, Nunito + Nunito Sans, softer radii, gentle entrance motion.
+- Details: [[Design system]].
+
 ## 2026-11-27: Build the frontend prototype on mock repositories
 
 - Context: backend not chosen yet.

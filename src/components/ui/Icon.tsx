@@ -50,6 +50,9 @@ const ICONS = {
   key: { ios: 'number', android: 'tag', web: 'tag' },
   shield: { ios: 'lock.shield', android: 'shield_lock', web: 'shield_lock' },
   info: { ios: 'info.circle', android: 'info', web: 'info' },
+  arrowOut: { ios: 'arrow.up.right', android: 'north_east', web: 'north_east' },
+  arrowIn: { ios: 'arrow.down.left', android: 'south_west', web: 'south_west' },
+  sparkles: { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' },
   wrench: { ios: 'wrench.and.screwdriver', android: 'build', web: 'build' },
 } satisfies Record<string, SymbolName>;
 

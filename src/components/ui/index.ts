@@ -1,3 +1,5 @@
+export { ActionTile } from './ActionTile';
+export { Appear } from './Appear';
 export { AppText, type AppTextProps } from './AppText';
 export { Avatar, AvatarStack, initials } from './Avatar';
 export { BalanceCard } from './BalanceCard';
@@ -8,6 +10,7 @@ export { Chip } from './Chip';
 export { ConfirmDialog, SummaryRow } from './ConfirmDialog';
 export { DateTimeField } from './DateTimeField';
 export { Icon, type IconName } from './Icon';
+export { HeroCard } from './HeroCard';
 export { IconButton } from './IconButton';
 export { ListRow } from './ListRow';
 export { MemberPicker, type PickerMember } from './MemberPicker';

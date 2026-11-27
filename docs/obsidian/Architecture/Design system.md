@@ -1,15 +1,43 @@
 ---
 tags: [architecture, design]
+updated: 2026-11-28
 ---
 
 # Design system
 
-- Tokens: `src/theme` (colors light/dark, 8-pt spacing, radius, typography ramp, shadows, motion).
-- One primary (blue). Green only for money owed to you; warm orange for money you owe;
-  red for destructive actions and errors. Meaning is always also in text.
-- All text/background pairs checked at 4.5:1 or better.
-- Touch targets at least 48 dp. Text scales with system font size (no caps on scaling).
-- Components: `src/components/ui` (AppText, Button, IconButton, TextField, MoneyField, Card,
-  Avatar, MemberPicker, CategoryBadge, BalanceCard, Chip, ListRow, DateTimeField, ConfirmDialog,
-  Screen) and `src/components/feedback` (EmptyState, ErrorState, LoadingSkeleton, DemoBanner).
-- Icons: SF Symbols on iOS, Material Symbols on Android/web via `expo-symbols`. No emoji icons.
+Theme name: **Calm Dusk**. Goal: calm on the eyes, friendly, trustworthy.
+Chosen with the ui-ux-pro-max and expo-design-system skills.
+
+## Colors (`src/theme/colors.ts`)
+
+- Light: warm cream background `#F6F4EF`, white cards with soft warm shadows, soft charcoal
+  text `#23272F` (never pure black), dusty-blue primary `#4C6EA8`.
+- Dark: soft ink background `#14171D` (not pure black), muted surfaces, lighter blue primary.
+- Hero gradient (one per screen): blue `#46679F` to teal `#3F7A8C`, white text.
+- Money meaning: green only for money owed to you, warm amber-orange for money you owe,
+  muted red for destructive actions. Always paired with text labels.
+- Category tints: Meralco amber, water blue, internet lavender, groceries sage, rent rose,
+  other stone. Each pair passes 4.5:1 contrast in light and dark.
+
+## Type (`src/theme/typography.ts`)
+
+- Pairing "Soft Rounded": **Nunito** (headings, 700/800) + **Nunito Sans** (body 400/600/700),
+  loaded with `@expo-google-fonts/*` (works in Expo Go).
+- Ramp: display 32/40, title 26/34, title2 20/28, headline 17/24, body 16/24, callout 15/22,
+  subhead 14/20, footnote 13/19, caption 12/16, amount 36/44 (tabular digits).
+- Text scales with the phone's font size setting.
+
+## Shape and motion
+
+- Radius: 10 / 14 / 20 / 28, pill buttons. Screen padding 20.
+- Entrance: short fade + rise per section (`Appear`), staggered, honours Reduce Motion.
+- Press feedback: slight scale and opacity; haptic tick on buttons and tiles.
+
+## Components
+
+`src/components/ui`: AppText, Button (pill), IconButton, TextField, MoneyField, Card,
+HeroCard (gradient), ActionTile (quick actions), Avatar, MemberPicker, CategoryBadge/Icon,
+BalanceCard, Chip, ListRow, DateTimeField, ConfirmDialog, StatusPill, Screen, Appear.
+`src/components/feedback`: EmptyState, ErrorState, LoadingSkeleton, DemoBanner.
+
+Icons: SF Symbols on iOS, Material Symbols on Android/web via `expo-symbols`. No emoji icons.

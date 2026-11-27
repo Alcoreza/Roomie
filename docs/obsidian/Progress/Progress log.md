@@ -4,6 +4,11 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-28: Visual refresh
+
+- New Calm Dusk theme and Nunito font pairing; Home, sign-in, headers, tabs and category
+  colours refreshed; quick-action tiles and gradient hero cards added.
+
 ## 2026-11-27: Frontend prototype, first pass
 
 - Created the Expo project (SDK 58) in this repository.

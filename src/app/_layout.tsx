@@ -1,3 +1,13 @@
+import {
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+  useFonts as useNunito,
+} from '@expo-google-fonts/nunito';
+import {
+  NunitoSans_400Regular,
+  NunitoSans_600SemiBold,
+  NunitoSans_700Bold,
+} from '@expo-google-fonts/nunito-sans';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -16,9 +26,21 @@ function RootNavigator() {
   const colors = useColors();
   const isDark = useIsDark();
 
+  // Bundled Google fonts (work in Expo Go). If loading fails we fall back to the system font.
+  const [fontsLoaded, fontError] = useNunito({
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    NunitoSans_400Regular,
+    NunitoSans_600SemiBold,
+    NunitoSans_700Bold,
+  });
+  const ready = fontsLoaded || !!fontError;
+
   useEffect(() => {
-    void SplashScreen.hideAsync();
-  }, []);
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
 
   // Route guards are for user experience only. The backend must authorise every request.
   return (
@@ -28,6 +50,7 @@ function RootNavigator() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
+          animation: 'fade_from_bottom',
         }}>
         <Stack.Screen name="index" />
         <Stack.Protected guard={!user}>

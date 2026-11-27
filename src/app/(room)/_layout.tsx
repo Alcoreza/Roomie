@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { useColors } from '@/theme';
+import { fonts, useColors } from '@/theme';
 
 export default function RoomLayout() {
   const colors = useColors();
@@ -10,6 +10,9 @@ export default function RoomLayout() {
         contentStyle: { backgroundColor: colors.background },
         headerTintColor: colors.primary,
         headerBackButtonDisplayMode: 'minimal',
+        headerStyle: { backgroundColor: colors.background },
+        headerShadowVisible: false,
+        headerTitleStyle: { fontFamily: fonts.headingBold, color: colors.text },
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
       <Stack.Screen name="expenses/meralco-new" options={{ title: 'Add Meralco load' }} />

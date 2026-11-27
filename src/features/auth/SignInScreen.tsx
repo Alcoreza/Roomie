@@ -7,9 +7,11 @@ import { StyleSheet, View } from 'react-native';
 import { DemoBanner, describeError } from '@/components/feedback';
 import {
   AppText,
+  Appear,
   Avatar,
   Button,
   Card,
+  HeroCard,
   Icon,
   ListRow,
   Screen,
@@ -42,17 +44,22 @@ export function SignInScreen() {
 
   return (
     <Screen edgeTop testID="sign-in-screen">
-      <View style={styles.brand}>
-        <View style={[styles.logo, { backgroundColor: colors.primary }]}>
-          <Icon name="bolt" size={28} color={colors.onPrimary} />
-        </View>
-        <AppText variant="display" accessibilityRole="header">
-          MyRoomie
-        </AppText>
-        <AppText variant="body" tone="secondary">
-          Dorm expenses, together. See who loaded Meralco last and who owes what.
-        </AppText>
-      </View>
+      <Appear index={0}>
+        <HeroCard>
+          <View style={styles.brand}>
+            <View style={[styles.logo, { backgroundColor: colors.heroChip }]}>
+              <Icon name="room" size={26} color={colors.onHero} />
+            </View>
+            <AppText variant="display" accessibilityRole="header" style={{ color: colors.onHero }}>
+              MyRoomie
+            </AppText>
+            <AppText variant="body" style={{ color: colors.onHero }}>
+              Dorm expenses, together. See who loaded Meralco last and who owes what, without the
+              awkward math.
+            </AppText>
+          </View>
+        </HeroCard>
+      </Appear>
 
       <DemoBanner message="Demo mode: no real account is created and any password works. Sample data resets when the app restarts." />
 
@@ -153,7 +160,7 @@ export function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  brand: { gap: spacing.xs, marginTop: spacing.lg, marginBottom: spacing.xs },
+  brand: { gap: spacing.xs, paddingVertical: spacing.xs },
   logo: {
     width: 56,
     height: 56,

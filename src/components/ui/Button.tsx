@@ -95,7 +95,7 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     minHeight: touchTarget,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     borderCurve: 'continuous',
     borderWidth: 1,
     alignItems: 'center',

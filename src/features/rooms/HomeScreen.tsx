@@ -4,21 +4,42 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { DemoBanner, ErrorState, SkeletonBlock } from '@/components/feedback';
-import { AppText, AvatarStack, Button, Screen, SectionHeader } from '@/components/ui';
+import {
+  ActionTile,
+  AppText,
+  Appear,
+  AvatarStack,
+  Button,
+  Icon,
+  Screen,
+  SectionHeader,
+} from '@/components/ui';
 import type { ID } from '@/domain/models';
-import { spacing } from '@/theme';
+import { useSignedInUser } from '@/providers/SessionProvider';
+import { radius, spacing, useColors } from '@/theme';
 
 import { ActivityList } from '../activity/ActivityList';
 import { BalanceSummaryCard } from '../balances/BalanceSummaryCard';
 import { AddMeralcoButton, LatestMeralcoCard } from '../expenses/LatestMeralcoCard';
 import { useMemberDirectory, useRoom } from './hooks';
 
+function greeting(date: Date): string {
+  const hour = date.getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export function HomeScreen({ roomId }: { roomId: ID }) {
   const router = useRouter();
+  const colors = useColors();
   const queryClient = useQueryClient();
+  const user = useSignedInUser();
   const room = useRoom(roomId);
   const { directory } = useMemberDirectory(roomId);
   const [refreshing, setRefreshing] = useState(false);
+  const [now] = useState(() => new Date());
+  const firstName = user.displayName.split(' ')[0] ?? user.displayName;
 
   const refresh = async () => {
     setRefreshing(true);
@@ -28,64 +49,107 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
 
   return (
     <Screen edgeTop refreshing={refreshing} onRefresh={refresh} testID="home-screen">
-      <View style={styles.header}>
-        {room.isPending ? (
-          <SkeletonBlock width="70%" height={30} />
-        ) : room.isError ? (
-          <ErrorState error={room.error} onRetry={() => room.refetch()} compact />
-        ) : (
-          <AppText variant="title" accessibilityRole="header" numberOfLines={2}>
-            {room.data.name}
+      <Appear index={0} style={styles.header}>
+        <View style={styles.headerText}>
+          <AppText variant="subhead" tone="secondary">
+            {`${greeting(now)}, ${firstName}`}
           </AppText>
-        )}
+          {room.isPending ? (
+            <SkeletonBlock width="70%" height={30} />
+          ) : room.isError ? (
+            <ErrorState error={room.error} onRetry={() => room.refetch()} compact />
+          ) : (
+            <View style={styles.roomRow}>
+              <View style={[styles.roomIcon, { backgroundColor: colors.primarySoft }]}>
+                <Icon name="room" size={16} color={colors.onPrimarySoft} />
+              </View>
+              <AppText
+                variant="title"
+                accessibilityRole="header"
+                numberOfLines={2}
+                style={styles.flex}>
+                {room.data.name}
+              </AppText>
+            </View>
+          )}
+        </View>
         {directory ? (
           <AvatarStack people={directory.active.map((m) => ({ id: m.id, name: m.displayName }))} />
         ) : null}
-      </View>
+      </Appear>
+
+      <Appear index={1}>
+        <LatestMeralcoCard roomId={roomId} />
+      </Appear>
+      <Appear index={2}>
+        <AddMeralcoButton />
+      </Appear>
+
+      <Appear index={3} style={styles.section}>
+        <SectionHeader
+          title="Your balance"
+          action={
+            <Button title="See all" variant="ghost" onPress={() => router.push('/balances')} />
+          }
+        />
+        <BalanceSummaryCard
+          roomId={roomId}
+          memberId={directory?.current?.id}
+          onPress={() => router.push('/balances')}
+        />
+      </Appear>
+
+      <Appear index={4} style={styles.section}>
+        <SectionHeader title="Quick actions" />
+        <View style={styles.tiles}>
+          <ActionTile
+            label="Add expense"
+            icon="add"
+            tint={colors.category.groceries}
+            onPress={() => router.push('/expenses/new')}
+          />
+          <ActionTile
+            label="Record payment"
+            icon="payment"
+            tint={colors.category.water}
+            onPress={() => router.push('/settlements/new')}
+          />
+          <ActionTile
+            label="Invite"
+            icon="invite"
+            tint={colors.category.internet}
+            onPress={() => router.push('/invites')}
+          />
+        </View>
+      </Appear>
+
+      <Appear index={5} style={styles.section}>
+        <SectionHeader
+          title="Recent activity"
+          action={
+            <Button title="History" variant="ghost" onPress={() => router.push('/history')} />
+          }
+        />
+        <ActivityList roomId={roomId} limit={5} />
+      </Appear>
 
       <DemoBanner />
-
-      <LatestMeralcoCard roomId={roomId} />
-      <AddMeralcoButton />
-
-      <SectionHeader
-        title="Your balance"
-        action={<Button title="See all" variant="ghost" onPress={() => router.push('/balances')} />}
-      />
-      <BalanceSummaryCard
-        roomId={roomId}
-        memberId={directory?.current?.id}
-        onPress={() => router.push('/balances')}
-      />
-
-      <View style={styles.quickActions}>
-        <Button
-          title="Add expense"
-          icon="add"
-          variant="secondary"
-          onPress={() => router.push('/expenses/new')}
-          style={styles.flex}
-        />
-        <Button
-          title="Record payment"
-          icon="payment"
-          variant="secondary"
-          onPress={() => router.push('/settlements/new')}
-          style={styles.flex}
-        />
-      </View>
-
-      <SectionHeader
-        title="Recent activity"
-        action={<Button title="History" variant="ghost" onPress={() => router.push('/history')} />}
-      />
-      <ActivityList roomId={roomId} limit={5} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   header: { gap: spacing.sm, marginTop: spacing.xs },
-  quickActions: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  flex: { flex: 1, minWidth: 150 },
+  headerText: { gap: spacing.xxs },
+  roomRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  roomIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flex: { flex: 1 },
+  section: { gap: spacing.sm },
+  tiles: { flexDirection: 'row', gap: spacing.sm },
 });

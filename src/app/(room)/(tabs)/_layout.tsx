@@ -1,6 +1,6 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
-import { useColors } from '@/theme';
+import { fonts, useColors } from '@/theme';
 
 export default function RoomTabsLayout() {
   const colors = useColors();
@@ -9,7 +9,10 @@ export default function RoomTabsLayout() {
       tintColor={colors.primary}
       backgroundColor={colors.surface}
       indicatorColor={colors.primarySoft}
-      labelStyle={{ selected: { color: colors.primary } }}>
+      labelStyle={{
+        default: { fontFamily: fonts.bodyMedium, color: colors.textMuted },
+        selected: { fontFamily: fonts.bodyBold, color: colors.primary },
+      }}>
       <NativeTabs.Trigger name="home">
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>

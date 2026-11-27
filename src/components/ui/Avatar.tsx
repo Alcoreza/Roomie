@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { radius, useColors, useIsDark } from '@/theme';
+import { fonts, radius, useColors, useIsDark } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -58,7 +58,7 @@ export function Avatar({ name, seed, size = 40, ringColor }: AvatarProps) {
       ]}>
       <AppText
         variant={size >= 48 ? 'headline' : 'footnote'}
-        style={{ color: fg, fontWeight: '700' }}
+        style={{ color: fg, fontFamily: fonts.headingBold }}
         allowFontScaling={false}>
         {initials(name)}
       </AppText>

@@ -40,7 +40,9 @@ export function Card({
     padded ? styles.padded : null,
     {
       backgroundColor,
-      borderColor: tone === 'default' ? colors.separator : backgroundColor,
+      // Light mode floats cards on a soft warm shadow; dark mode uses a faint outline instead.
+      borderColor:
+        tone === 'default' ? (isDark ? colors.separator : 'transparent') : backgroundColor,
       boxShadow: tone === 'default' && !isDark ? shadows.card : undefined,
     },
   ];
@@ -72,6 +74,6 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
   },
-  padded: { padding: spacing.md },
-  pressed: { opacity: 0.85 },
+  padded: { padding: spacing.md + 2 },
+  pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
 });

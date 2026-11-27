@@ -31,3 +31,8 @@ jest.mock(
   () => jest.requireActual<{ default: object }>('react-native-safe-area-context/jest/mock').default,
 );
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// Entrance animations are purely visual; render children directly in tests.
+jest.mock('@/components/ui/Appear', () => ({
+  Appear: ({ children }: { children: unknown }) => children,
+}));

@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { useColors } from '@/theme';
+import { fonts, useColors } from '@/theme';
 
 export default function OnboardingLayout() {
   const colors = useColors();
@@ -10,6 +10,9 @@ export default function OnboardingLayout() {
         contentStyle: { backgroundColor: colors.background },
         headerTintColor: colors.primary,
         headerBackButtonDisplayMode: 'minimal',
+        headerStyle: { backgroundColor: colors.background },
+        headerShadowVisible: false,
+        headerTitleStyle: { fontFamily: fonts.headingBold, color: colors.text },
       }}>
       <Stack.Screen name="room-choice" options={{ headerShown: false, title: 'Your rooms' }} />
       <Stack.Screen name="create-room" options={{ title: 'Create a room' }} />

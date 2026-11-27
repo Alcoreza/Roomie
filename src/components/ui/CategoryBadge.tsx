@@ -23,8 +23,7 @@ export function CategoryIcon({
   category: ExpenseCategory;
   size?: number;
 }) {
-  const colors = useColors();
-  const isMeralco = category === 'meralco';
+  const tint = useColors().category[category];
   return (
     <View
       style={[
@@ -32,24 +31,20 @@ export function CategoryIcon({
         {
           width: size,
           height: size,
-          backgroundColor: isMeralco ? colors.primarySoft : colors.surfaceMuted,
+          backgroundColor: tint.bg,
         },
       ]}>
-      <Icon
-        name={CATEGORY_ICONS[category]}
-        size={size * 0.5}
-        color={isMeralco ? colors.onPrimarySoft : colors.textSecondary}
-      />
+      <Icon name={CATEGORY_ICONS[category]} size={size * 0.5} color={tint.fg} />
     </View>
   );
 }
 
 export function CategoryBadge({ category }: { category: ExpenseCategory }) {
-  const colors = useColors();
+  const tint = useColors().category[category];
   return (
-    <View style={[styles.badge, { backgroundColor: colors.surfaceMuted }]}>
-      <Icon name={CATEGORY_ICONS[category]} size={12} color={colors.textSecondary} />
-      <AppText variant="caption" tone="secondary">
+    <View style={[styles.badge, { backgroundColor: tint.bg }]}>
+      <Icon name={CATEGORY_ICONS[category]} size={12} color={tint.fg} />
+      <AppText variant="caption" style={{ color: tint.fg }}>
         {CATEGORY_LABELS[category]}
       </AppText>
     </View>
