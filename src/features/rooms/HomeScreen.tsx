@@ -16,7 +16,7 @@ import {
 } from '@/components/ui';
 import type { ID } from '@/domain/models';
 import { useSignedInUser } from '@/providers/SessionProvider';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 import { ActivityList } from '../activity/ActivityList';
 import { BalanceSummaryCard } from '../balances/BalanceSummaryCard';
@@ -60,9 +60,7 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
             <ErrorState error={room.error} onRetry={() => room.refetch()} compact />
           ) : (
             <View style={styles.roomRow}>
-              <View style={[styles.roomIcon, { backgroundColor: colors.primarySoft }]}>
-                <Icon name="room" size={16} color={colors.onPrimarySoft} />
-              </View>
+              <Icon name="room" size={22} color={colors.primary} />
               <AppText
                 variant="title"
                 accessibilityRole="header"
@@ -142,13 +140,6 @@ const styles = StyleSheet.create({
   header: { gap: spacing.sm, marginTop: spacing.xs },
   headerText: { gap: spacing.xxs },
   roomRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  roomIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   flex: { flex: 1 },
   section: { gap: spacing.sm },
   tiles: { flexDirection: 'row', gap: spacing.sm },

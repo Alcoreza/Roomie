@@ -16,6 +16,7 @@ const CATEGORY_ICONS: Record<ExpenseCategory, IconName> = {
   other: 'other',
 };
 
+/** Category glyph in the category's colour. Fixed-width box keeps rows aligned. */
 export function CategoryIcon({
   category,
   size = 40,
@@ -25,16 +26,8 @@ export function CategoryIcon({
 }) {
   const tint = useColors().category[category];
   return (
-    <View
-      style={[
-        styles.iconWrap,
-        {
-          width: size,
-          height: size,
-          backgroundColor: tint.bg,
-        },
-      ]}>
-      <Icon name={CATEGORY_ICONS[category]} size={size * 0.5} color={tint.fg} />
+    <View style={[styles.iconBox, { width: size, height: size }]}>
+      <Icon name={CATEGORY_ICONS[category]} size={Math.round(size * 0.6)} color={tint.fg} />
     </View>
   );
 }
@@ -52,12 +45,7 @@ export function CategoryBadge({ category }: { category: ExpenseCategory }) {
 }
 
 const styles = StyleSheet.create({
-  iconWrap: {
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  iconBox: { alignItems: 'center', justifyContent: 'center' },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',

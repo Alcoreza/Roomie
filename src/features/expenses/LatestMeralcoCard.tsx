@@ -94,9 +94,7 @@ export function LatestMeralcoCard({ roomId }: { roomId: ID }) {
       accessibilityHint="Opens the expense details"
       testID="latest-meralco">
       <View style={styles.header}>
-        <View style={[styles.bolt, { backgroundColor: colors.heroChip }]}>
-          <Icon name="bolt" size={18} color={colors.onHero} />
-        </View>
+        <Icon name="bolt" size={20} color={colors.onHero} />
         <AppText variant="subhead" style={[onHero, styles.label]}>
           Latest Meralco load
         </AppText>
@@ -187,13 +185,6 @@ export function AddMeralcoButton() {
 const styles = StyleSheet.create({
   skeleton: { gap: spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.sm },
-  bolt: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   label: { fontFamily: fonts.bodyMedium, flexShrink: 1 },
   whenChip: {
     marginLeft: 'auto',

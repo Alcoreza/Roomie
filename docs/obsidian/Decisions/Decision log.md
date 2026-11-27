@@ -6,6 +6,11 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: Phosphor outline icons without backgrounds
+
+- The tinted icon bubbles looked basic. Switched to one professional outline family
+  (Phosphor, recommended by ui-ux-pro-max) drawn directly on surfaces.
+
 ## 2026-11-28: Calm Dusk theme with Nunito fonts
 
 - Context: the first UI felt flat; the person asked for more life and a style calm on the eyes.

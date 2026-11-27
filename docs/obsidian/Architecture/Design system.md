@@ -40,4 +40,6 @@ HeroCard (gradient), ActionTile (quick actions), Avatar, MemberPicker, CategoryB
 BalanceCard, Chip, ListRow, DateTimeField, ConfirmDialog, StatusPill, Screen, Appear.
 `src/components/feedback`: EmptyState, ErrorState, LoadingSkeleton, DemoBanner.
 
-Icons: SF Symbols on iOS, Material Symbols on Android/web via `expo-symbols`. No emoji icons.
+Icons: **Phosphor** outline icons (`phosphor-react-native`, SVG), regular weight, no background
+bubbles; category icons use the category colour. Size tokens 16/20/24/28. The bottom tab bar
+keeps the native system icons (SF Symbols / Material). No emoji icons.

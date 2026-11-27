@@ -47,9 +47,7 @@ export function SignInScreen() {
       <Appear index={0}>
         <HeroCard>
           <View style={styles.brand}>
-            <View style={[styles.logo, { backgroundColor: colors.heroChip }]}>
-              <Icon name="room" size={26} color={colors.onHero} />
-            </View>
+            <Icon name="room" size={34} color={colors.onHero} weight="light" />
             <AppText variant="display" accessibilityRole="header" style={{ color: colors.onHero }}>
               MyRoomie
             </AppText>
@@ -161,14 +159,6 @@ export function SignInScreen() {
 
 const styles = StyleSheet.create({
   brand: { gap: spacing.xs, paddingVertical: spacing.xs },
-  logo: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
   form: { gap: spacing.md },
   registerRow: {
     flexDirection: 'row',

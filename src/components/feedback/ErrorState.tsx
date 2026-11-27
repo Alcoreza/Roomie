@@ -4,7 +4,7 @@ import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { isRepositoryError } from '@/data';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 export function describeError(error: unknown): {
   title: string;
@@ -51,9 +51,13 @@ export function ErrorState({ error, onRetry, retrying, compact, testID }: ErrorS
       testID={testID}
       accessibilityRole="alert"
       style={[styles.container, compact ? styles.compact : null]}>
-      <View style={[styles.iconWrap, { backgroundColor: colors.dangerSoft }]}>
-        <Icon name={offline ? 'offline' : 'warning'} size={26} color={colors.danger} />
-      </View>
+      <Icon
+        name={offline ? 'offline' : 'warning'}
+        size={34}
+        color={colors.danger}
+        weight="light"
+        style={styles.icon}
+      />
       <AppText variant="headline" align="center">
         {title}
       </AppText>
@@ -83,13 +87,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   compact: { paddingVertical: spacing.md },
-  iconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xxs,
-  },
+  icon: { marginBottom: spacing.xxs },
   retry: { marginTop: spacing.sm, minWidth: 160 },
 });

@@ -40,13 +40,12 @@ export function BalanceSummaryCard({
         value === undefined ? `${label}: loading` : `${label}: ${formatPHP(value)}`
       }>
       <View style={styles.tileHead}>
-        <View style={[styles.arrow, { backgroundColor: colors.surface }]}>
-          <Icon
-            name={tone === 'negative' ? 'arrowOut' : 'arrowIn'}
-            size={14}
-            color={tone === 'negative' ? colors.negative : colors.positive}
-          />
-        </View>
+        <Icon
+          name={tone === 'negative' ? 'arrowOut' : 'arrowIn'}
+          size={16}
+          weight="bold"
+          color={tone === 'negative' ? colors.negative : colors.positive}
+        />
         <AppText variant="subhead" tone="secondary">
           {label}
         </AppText>
@@ -97,12 +96,5 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   tileHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  arrow: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   settled: { marginTop: spacing.sm },
 });

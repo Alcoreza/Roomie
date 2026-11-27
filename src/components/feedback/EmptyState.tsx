@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 export interface EmptyStateProps {
   icon: IconName;
@@ -18,9 +18,7 @@ export function EmptyState({ icon, title, message, action, testID, compact }: Em
   const colors = useColors();
   return (
     <View testID={testID} style={[styles.container, compact ? styles.compact : null]}>
-      <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}>
-        <Icon name={icon} size={28} color={colors.onPrimarySoft} />
-      </View>
+      <Icon name={icon} size={36} color={colors.primary} weight="light" style={styles.icon} />
       <AppText variant="headline" align="center" accessibilityRole="header">
         {title}
       </AppText>
@@ -42,13 +40,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   compact: { paddingVertical: spacing.md },
-  iconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
+  icon: { marginBottom: spacing.xs },
   action: { marginTop: spacing.sm, alignSelf: 'stretch' },
 });
