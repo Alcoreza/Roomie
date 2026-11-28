@@ -11,7 +11,7 @@ Private shared-expense app for 3–4 person dorm rooms. The main question it ans
 ## Map of content
 
 - Product: [[Product overview]]
-- Architecture: [[Architecture overview]], [[Data layer]], [[Domain rules]], [[Navigation]], [[Design system]]
+- Architecture: [[Architecture overview]], [[Data layer]], [[Backend (Supabase)]], [[Domain rules]], [[Navigation]], [[Design system]]
 - Decisions: [[Decision log]]
 - Open questions: [[Open questions]]
 - Progress: [[Progress log]], [[Roadmap]]

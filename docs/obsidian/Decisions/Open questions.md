@@ -17,3 +17,6 @@ From PRODUCT_PLAN.md §15, plus questions from the build.
 - [ ] 8. Final app name and store identifiers (`com.myroomie.app` placeholder).
 - [x] 9. Track the prepaid load rotation / remind whose turn is next? **No** (answered 2026-11-28).
 - [x] 10. Postpaid bills: track billing month and due date? **No** (answered 2026-11-28).
+- [ ] 11. Leaving a room / removing a member / transferring ownership: rules not decided. The
+      schema has `left` and `removed` statuses but no functions for them yet.
+- [ ] 12. Join-code rate limit: 8 failed lookups per 15 minutes per person (provisional).

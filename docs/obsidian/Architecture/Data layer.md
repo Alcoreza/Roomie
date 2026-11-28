@@ -15,8 +15,9 @@ tags: [architecture, data]
 - Query keys: `src/features/queryKeys.ts`; ledger writes invalidate expenses, latest Meralco,
   balances and activity.
 
-## When the real backend arrives
+## Real backend: Supabase
 
-Implement the same contracts over HTTPS (or Supabase with row-level security), return them from
-`src/data/index.ts` when `EXPO_PUBLIC_DATA_MODE=api`, and keep every check on the server.
-See [[Decision log]].
+The database schema, row-level security and RPC functions are in `supabase/` (see
+[[Backend (Supabase)]]). Still to do: a Supabase implementation of the same contracts, returned
+from `src/data/index.ts` when `EXPO_PUBLIC_DATA_MODE=api`. Reads use table selects (RLS limits
+rows); every write calls an RPC. See [[Decision log]].

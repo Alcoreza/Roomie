@@ -5,3 +5,6 @@ web-build
 package-lock.json
 docs/obsidian/.obsidian
 docs/obsidian/Templates
+.claude/skills
+supabase/config.jsonc
+supabase/.temp

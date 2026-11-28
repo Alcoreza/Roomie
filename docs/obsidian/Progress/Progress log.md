@@ -4,6 +4,17 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-28: Supabase schema
+
+- Supabase plugin and skills installed for the project. Schema with RLS, RPC functions,
+  triggers and grants in `supabase/migrations`. 26 database security tests pass
+  (`npm run test:db`); the 72 app tests still pass.
+- Applied both migrations to the hosted project (Sydney, created 2026-11-28) with
+  `npm run db:push`. Live check: RLS on all 9 tables, `authenticated` read-only, `anon` no
+  access, sign-up trigger present. Advisors: no errors; the only warnings are the 10 intended
+  RPC functions. Foreign-key indexes added from the performance advisor.
+- Next: hosted auth settings in the dashboard, then the Supabase repository implementation.
+
 ## 2026-11-28: Meralco types and mascot
 
 - Prepaid/postpaid choice and split / no-split turns on Add Meralco, shown on Home, History

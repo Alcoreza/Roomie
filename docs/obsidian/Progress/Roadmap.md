@@ -8,8 +8,11 @@ tags: [progress, roadmap]
 
 - [ ] Test on small Android and iPhone screens in Expo Go (checklist in README).
 - [ ] Answer [[Open questions]].
-- [ ] Choose a managed auth + database with row-level security; implement repository contracts.
-- [ ] Email verification, rate limits, invite hashing (server side).
+- [x] Choose a managed auth + database with row-level security: Supabase (schema done).
+- [x] Apply the schema to the hosted project.
+- [ ] Set the hosted auth settings (see [[Backend (Supabase)]]).
+- [ ] Implement the repository contracts on Supabase (`src/data/supabase`).
+- [x] Server-side rules, join-code rate limit. Email verification is a hosted auth setting.
 - [ ] Privacy policy, terms, account deletion and room export.
 - [ ] App icon and splash artwork for MyRoomie.
 - [ ] EAS build profile for an internal APK.

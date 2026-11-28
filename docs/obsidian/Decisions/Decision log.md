@@ -6,6 +6,21 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: Supabase backend, writes only through RPC functions
+
+- Requested by the person: Supabase, set up securely because the app will be public.
+- Tables are read-only to signed-in members (RLS); anon gets nothing. Every write is a
+  `SECURITY DEFINER` RPC with its own `auth.uid()` checks, so the rules in [[Domain rules]]
+  (payer in split, no overpayment, owner-only void, Meralco billing) can't be skipped by
+  calling the API directly. Details: [[Backend (Supabase)]].
+- Join codes are stored in plain text in a private, unexposed table, not hashed: every member
+  can view and share the room's code on the Invites screen, which a hash can't support. They
+  are protected by expiry, use limits and a lookup rate limit (8 failures / 15 min / person).
+- The Supabase plugin (MCP + skills) is enabled for this project in `.claude/settings.json`;
+  its two skills are also copied into `.claude/skills`.
+- Supabase CLI 3.4.0 and PGlite are pinned dev dependencies. `npm run test:db` checks the
+  security rules without Docker.
+
 ## 2026-11-28: Native audit fixes (impeccable audit 13/20)
 
 - One icon set: SF Symbols on iOS, Material Symbols on Android/web via expo-symbols, matching
