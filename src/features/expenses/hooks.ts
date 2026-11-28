@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import { expenseRepository } from '@/data';
-import { summarizeMonth } from '@/domain/insights';
+import { summarizeMeralco, summarizeMonth } from '@/domain/insights';
 import type { CreateExpenseInput, ID } from '@/domain/models';
 
 import { expenseKeys, invalidateLedger } from '../queryKeys';
@@ -52,6 +52,17 @@ export function useMonthSummary(roomId: ID, memberId: ID | undefined) {
   const summary = useMemo(
     () => (expenses.data ? summarizeMonth(expenses.data, memberId, now) : undefined),
     [expenses.data, memberId, now],
+  );
+  return { ...expenses, summary };
+}
+
+/** Meralco page figures, derived from the room's expenses. */
+export function useMeralcoSummary(roomId: ID) {
+  const expenses = useExpenses(roomId);
+  const [now] = useState(() => new Date());
+  const summary = useMemo(
+    () => (expenses.data ? summarizeMeralco(expenses.data, now) : undefined),
+    [expenses.data, now],
   );
   return { ...expenses, summary };
 }

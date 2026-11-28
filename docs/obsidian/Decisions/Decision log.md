@@ -6,6 +6,17 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: Home overview, Meralco page and room calendar
+
+- Requested by the person. Home's accent panel is now a room overview (what you owe or are
+  owed and to whom, room spending and your share this month); tapping it opens Balances.
+- Meralco has its own page (`/meralco`): latest load, this month's spend, number of loads,
+  usual gap between loads, every load, and the Add Meralco button. Home links to it.
+- New Calendar tab: every expense and payment on the day it was paid, visible to all members.
+  Filters: All / Expenses / Payments, category, and person (paid, received or has a share).
+  Expenses are a filled dot, payments a ring, so shape and not only colour tells them apart.
+  Read-only, built on the existing member-only reads: no new tables or functions.
+
 ## 2026-11-28: "Other" expenses need a description
 
 - Requested by the person. `expenses.description` is required (2–60 characters) when the

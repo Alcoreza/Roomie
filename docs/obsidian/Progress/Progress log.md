@@ -4,6 +4,15 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-28: Overview banner, Meralco page, calendar
+
+- Home hero replaced by `RoomOverviewCard`; `MeralcoScreen` at `/meralco`; `CalendarScreen` as
+  a fifth tab. Domain helpers in `src/domain/calendar.ts` and `summarizeMeralco` in
+  `insights.ts`, with unit and screen tests (94 app tests pass). Checked in the web preview
+  at phone size with demo data.
+- The "Other" description migration is still not on the live project (my push was blocked by
+  a permission check); run `npm run db:push -- --yes` to apply it.
+
 ## 2026-11-28: Required description for "Other" expenses
 
 - Checked the live project read-only: the three earlier migrations are applied and match the

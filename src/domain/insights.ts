@@ -43,3 +43,37 @@ const monthFormat = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'num
 export function monthLabel(iso: string): string {
   return monthFormat.format(new Date(iso));
 }
+
+export interface MeralcoSummary {
+  /** Active Meralco loads and bills, newest first. */
+  records: Expense[];
+  monthTotalCentavos: MoneyCentavos;
+  monthCount: number;
+  /** Average days between the last few active loads; null with fewer than two. */
+  averageDaysBetween: number | null;
+}
+
+/** Meralco page numbers. Voided records are left out of every figure. */
+export function summarizeMeralco(
+  expenses: readonly Expense[],
+  now: Date = new Date(),
+): MeralcoSummary {
+  const records = expenses
+    .filter((e) => e.category === 'meralco' && e.status === 'active')
+    .sort((a, b) => b.paidAt.localeCompare(a.paidAt));
+  let monthTotalCentavos = 0;
+  let monthCount = 0;
+  for (const e of records) {
+    if (!isSameMonth(e.paidAt, now)) continue;
+    monthTotalCentavos += e.amountCentavos;
+    monthCount += 1;
+  }
+  const recent = records.slice(0, 6);
+  let averageDaysBetween: number | null = null;
+  if (recent.length >= 2) {
+    const span =
+      new Date(recent[0]!.paidAt).getTime() - new Date(recent[recent.length - 1]!.paidAt).getTime();
+    averageDaysBetween = Math.max(1, Math.round(span / 86_400_000 / (recent.length - 1)));
+  }
+  return { records, monthTotalCentavos, monthCount, averageDaysBetween };
+}
