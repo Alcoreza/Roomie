@@ -4,6 +4,15 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-28: App connected to Supabase
+
+- `src/data/supabase` implements every repository contract on Supabase; `.env.local` points
+  the app at the hosted project (`EXPO_PUBLIC_DATA_MODE=supabase`). Demo mode still works.
+- Saved sign-ins restore at launch. Register asks for letters + numbers to match Supabase Auth.
+- Checks: typecheck, lint, Prettier, 80 Jest tests, 26 database tests, Android bundle export.
+  Live web check: sign-in screen loads with no demo banner and a wrong password shows
+  "Email or password is incorrect". Not yet tested with a real account on a phone.
+
 ## 2026-11-28: Supabase schema
 
 - Supabase plugin and skills installed for the project. Schema with RLS, RPC functions,

@@ -76,9 +76,23 @@ Local `supabase/config.jsonc` already has these; the hosted project needs them s
 - Publishable key and project URL are public and go in `.env.local` as `EXPO_PUBLIC_*`.
 - The secret / service-role key and database password never go in the app or the repo.
 
+## App side (`src/data/supabase`)
+
+- `client.ts`: one client with the publishable key. Session stored with `expo-sqlite`
+  localStorage on Android/iOS (Expo's recommendation), browser localStorage on web. Token
+  refresh only runs while the app is in the foreground.
+- `repositories.ts`: the repository contracts. Reads are selects; writes are RPCs. The acting
+  member is never sent; the server takes it from the session.
+- `errors.ts`: maps RPC `hint` codes to `RepositoryError`; unknown errors get a generic message.
+- Turn it on with `EXPO_PUBLIC_DATA_MODE=supabase` plus URL and publishable key in
+  `.env.local` (git-ignored). `src/config/env.ts` refuses to start with a secret key.
+- Saved sign-ins are restored at launch (checked with the server), and the app signs out
+  locally when the session ends.
+- Sign-up needs email confirmation: the Create account screen shows "we sent a confirmation
+  link" and the person signs in after confirming.
+
 ## Not built yet
 
-- The Supabase implementation of the repository contracts (`src/data/supabase`).
 - Leaving a room, removing a member, transferring ownership, account deletion flow.
 - Realtime updates.
 

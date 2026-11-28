@@ -188,6 +188,9 @@ export function createMockBackend(options: MockBackendOptions = {}): {
         respond(() => {
           state.currentUserId = null;
         }),
+      // Demo sessions are never saved, so there is nothing to restore after a restart.
+      restoreSession: () => Promise.resolve(null),
+      onSessionEnded: () => () => {},
       listDemoAccounts: () =>
         respond(() =>
           state.db.users

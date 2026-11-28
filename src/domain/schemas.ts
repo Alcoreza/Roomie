@@ -127,7 +127,10 @@ export const registerSchema = z.object({
   password: z
     .string()
     .min(LIMITS.passwordMin, `Use at least ${LIMITS.passwordMin} characters.`)
-    .max(LIMITS.passwordMax, 'That password is too long.'),
+    .max(LIMITS.passwordMax, 'That password is too long.')
+    // Matches the Supabase Auth setting "letters and digits".
+    .regex(/[A-Za-z]/, 'Include at least one letter.')
+    .regex(/[0-9]/, 'Include at least one number.'),
 });
 
 export const expenseFormSchema = z

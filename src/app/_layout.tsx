@@ -22,7 +22,7 @@ import { fonts, spacing, useColors } from '@/theme';
 void SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
-  const { user, activeRoomId } = useSession();
+  const { user, activeRoomId, restoring } = useSession();
   const colors = useColors();
 
   // Bundled Google fonts (work in Expo Go). If loading fails we fall back to the system font.
@@ -33,7 +33,8 @@ function RootNavigator() {
     NunitoSans_600SemiBold,
     NunitoSans_700Bold,
   });
-  const ready = fontsLoaded || !!fontError;
+  // Keep the splash screen up while a saved sign-in is checked, so nobody sees sign-in flash.
+  const ready = (fontsLoaded || !!fontError) && !restoring;
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();

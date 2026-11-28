@@ -50,6 +50,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     '@react-native-community/datetimepicker',
+    // Stores the Supabase sign-in session on the device (src/data/supabase/client.ts).
+    'expo-sqlite',
   ],
   experiments: {
     typedRoutes: true,

@@ -14,7 +14,7 @@ import type {
 
 /**
  * Repository contracts (FRONTEND_ARCHITECTURE.md §7). UI code depends on these interfaces only.
- * Mock implementations live in src/data/mock; HTTP implementations replace them later.
+ * Mock implementations live in src/data/mock; the Supabase ones in src/data/supabase.
  * Every room-scoped call must be authorised again by the backend.
  */
 
@@ -26,6 +26,8 @@ export type RepositoryErrorCode =
   | 'already_exists'
   | 'invalid_code'
   | 'expired_code'
+  | 'email_not_confirmed'
+  | 'rate_limited'
   | 'validation';
 
 export class RepositoryError extends Error {
@@ -46,6 +48,10 @@ export interface AuthRepository {
   signIn(input: { email: string; password: string }): Promise<User>;
   register(input: { displayName: string; email: string; password: string }): Promise<User>;
   signOut(): Promise<void>;
+  /** The person signed in on this device from a saved session, or null. Called at launch. */
+  restoreSession(): Promise<User | null>;
+  /** Calls `listener` when the saved session ends on its own (expired or revoked). */
+  onSessionEnded(listener: () => void): () => void;
   /** Demo accounts offered on the sign-in screen. Empty when connected to a real backend. */
   listDemoAccounts(): Promise<Pick<User, 'id' | 'displayName' | 'email'>[]>;
 }

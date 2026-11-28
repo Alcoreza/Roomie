@@ -6,13 +6,21 @@ import { createMockBackend } from './mock/mockBackend';
 export * from './contracts';
 
 /**
- * The single place that decides which data implementation the app uses.
- * Mock now; an HTTP/Supabase implementation of the same contracts later.
+ * The single place that decides which data implementation the app uses:
+ * the in-memory demo backend, or Supabase (EXPO_PUBLIC_DATA_MODE=supabase).
  */
 function selectImplementation(): { repositories: Repositories; devTools: DataDevTools | null } {
-  if (env.dataMode === 'api') {
-    // The API implementation does not exist yet. Failing loudly beats silently using mocks.
-    throw new Error('EXPO_PUBLIC_DATA_MODE=api is not implemented yet. Use "mock".');
+  if (env.dataMode === 'supabase') {
+    // Loaded only in Supabase mode, so demo builds and tests never start a Supabase client.
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const { createSupabaseClient } =
+      require('./supabase/client') as typeof import('./supabase/client');
+    const { createSupabaseRepositories } =
+      require('./supabase/repositories') as typeof import('./supabase/repositories');
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    // env.ts has already checked both values exist when the mode is "supabase".
+    const client = createSupabaseClient(env.supabaseUrl!, env.supabasePublishableKey!);
+    return { repositories: createSupabaseRepositories(client), devTools: null };
   }
   const backend = createMockBackend();
   return { repositories: backend.repositories, devTools: __DEV__ ? backend.devTools : null };

@@ -18,6 +18,6 @@ tags: [architecture, data]
 ## Real backend: Supabase
 
 The database schema, row-level security and RPC functions are in `supabase/` (see
-[[Backend (Supabase)]]). Still to do: a Supabase implementation of the same contracts, returned
-from `src/data/index.ts` when `EXPO_PUBLIC_DATA_MODE=api`. Reads use table selects (RLS limits
+[[Backend (Supabase)]]). The Supabase implementation of the same contracts is in
+`src/data/supabase`, returned from `src/data/index.ts` when `EXPO_PUBLIC_DATA_MODE=supabase`. Reads use table selects (RLS limits
 rows); every write calls an RPC. See [[Decision log]].

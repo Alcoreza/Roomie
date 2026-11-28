@@ -11,7 +11,8 @@ tags: [progress, roadmap]
 - [x] Choose a managed auth + database with row-level security: Supabase (schema done).
 - [x] Apply the schema to the hosted project.
 - [ ] Set the hosted auth settings (see [[Backend (Supabase)]]).
-- [ ] Implement the repository contracts on Supabase (`src/data/supabase`).
+- [x] Implement the repository contracts on Supabase (`src/data/supabase`).
+- [ ] Test a real account end to end in Expo Go (sign up, confirm email, room, expense, payment).
 - [x] Server-side rules, join-code rate limit. Email verification is a hosted auth setting.
 - [ ] Privacy policy, terms, account deletion and room export.
 - [ ] App icon and splash artwork for MyRoomie.

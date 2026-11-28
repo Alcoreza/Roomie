@@ -1,0 +1,370 @@
+import type { SupabaseClient, User as AuthUser } from '@supabase/supabase-js';
+
+import type { ID, User } from '@/domain/models';
+import { normalizeJoinCode } from '@/domain/schemas';
+
+import { RepositoryError, type InvitePreview, type Repositories } from '../contracts';
+import { toRepositoryError, unwrap } from './errors';
+import {
+  ACTIVITY_COLUMNS,
+  EXPENSE_COLUMNS,
+  MEMBER_COLUMNS,
+  ROOM_COLUMNS,
+  SETTLEMENT_COLUMNS,
+  toActivity,
+  toBalances,
+  toExpense,
+  toInvite,
+  toMember,
+  toRoom,
+  toSettlement,
+  type ActivityRow,
+  type BalanceRow,
+  type ExpenseRow,
+  type InviteRow,
+  type MemberRow,
+  type RoomRow,
+  type SettlementRow,
+} from './mappers';
+
+/**
+ * Repository contracts on Supabase. Reads are plain selects (row-level security limits them
+ * to the caller's rooms); every write is an RPC function that checks the caller and the
+ * product rules again on the server. Anything sent from here is treated as untrusted there.
+ */
+
+type JoinStatus = 'ok' | 'invalid_code' | 'expired_code' | 'used_up' | 'rate_limited';
+
+function joinStatusError(status: Exclude<JoinStatus, 'ok'>): RepositoryError {
+  switch (status) {
+    case 'invalid_code':
+      return new RepositoryError('invalid_code', "That code doesn't match any room.");
+    case 'expired_code':
+      return new RepositoryError('expired_code', 'That code has expired. Ask for a new one.');
+    case 'used_up':
+      return new RepositoryError('expired_code', 'That code has been used up. Ask for a new one.');
+    case 'rate_limited':
+      return new RepositoryError(
+        'rate_limited',
+        'Too many wrong codes. Wait 15 minutes, then try again.',
+      );
+  }
+}
+
+/** Wraps a call so every failure, including thrown fetch errors, is a RepositoryError. */
+async function run<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw toRepositoryError(error);
+  }
+}
+
+export function createSupabaseRepositories(client: SupabaseClient): Repositories {
+  async function loadUser(authUser: AuthUser): Promise<User> {
+    const profile = unwrap(
+      await client.from('profiles').select('display_name').eq('id', authUser.id).maybeSingle(),
+    ) as { display_name: string } | null;
+    if (!profile) throw new RepositoryError('forbidden', 'Please sign in again.');
+    return { id: authUser.id, displayName: profile.display_name, email: authUser.email ?? '' };
+  }
+
+  async function requireUserId(): Promise<ID> {
+    const { data } = await client.auth.getSession();
+    const id = data.session?.user.id;
+    if (!id) throw new RepositoryError('forbidden', 'Please sign in again.');
+    return id;
+  }
+
+  async function getExpense(expenseId: ID) {
+    const row = unwrap(
+      await client.from('expenses').select(EXPENSE_COLUMNS).eq('id', expenseId).maybeSingle(),
+    ) as ExpenseRow | null;
+    if (!row) throw new RepositoryError('not_found', "We couldn't find that expense.");
+    return toExpense(row);
+  }
+
+  async function getRoom(roomId: ID) {
+    const row = unwrap(
+      await client.from('rooms').select(ROOM_COLUMNS).eq('id', roomId).maybeSingle(),
+    ) as RoomRow | null;
+    // Rooms you are not in look the same as rooms that don't exist.
+    if (!row) throw new RepositoryError('not_found', "We couldn't find that room.");
+    return toRoom(row);
+  }
+
+  return {
+    auth: {
+      signIn: ({ email, password }) =>
+        run(async () => {
+          const { data, error } = await client.auth.signInWithPassword({
+            email: email.trim().toLowerCase(),
+            password,
+          });
+          if (error || !data.user) throw toRepositoryError(error);
+          return loadUser(data.user);
+        }),
+      register: ({ displayName, email, password }) =>
+        run(async () => {
+          const data = unwrap(
+            await client.auth.signUp({
+              email: email.trim().toLowerCase(),
+              password,
+              options: { data: { display_name: displayName.trim() } },
+            }),
+          );
+          // With email confirmation on (required for the public app) there is no session yet.
+          // The same answer is given whether or not the email was already registered.
+          if (!data.session || !data.user) {
+            throw new RepositoryError(
+              'email_not_confirmed',
+              `We sent a confirmation link to ${email.trim().toLowerCase()}. Open it, then sign in.`,
+            );
+          }
+          return loadUser(data.user);
+        }),
+      signOut: () =>
+        run(async () => {
+          const { error } = await client.auth.signOut();
+          // Even if the server can't be reached, the local session is removed.
+          if (error && toRepositoryError(error).code !== 'network') throw error;
+        }),
+      restoreSession: () =>
+        run(async () => {
+          const { data } = await client.auth.getSession();
+          if (!data.session) return null;
+          // Check the saved session with the server so a revoked one is not trusted.
+          const { data: fresh, error } = await client.auth.getUser();
+          if (error) {
+            if (toRepositoryError(error).code === 'network') {
+              // Offline: keep the person signed in; the server still checks every request.
+              return loadUser(data.session.user).catch(() => null);
+            }
+            await client.auth.signOut({ scope: 'local' });
+            return null;
+          }
+          return loadUser(fresh.user);
+        }),
+      onSessionEnded: (listener) => {
+        const { data } = client.auth.onAuthStateChange((event) => {
+          if (event === 'SIGNED_OUT') listener();
+        });
+        return () => data.subscription.unsubscribe();
+      },
+      listDemoAccounts: () => Promise.resolve([]),
+    },
+
+    rooms: {
+      listForUser: (userId) =>
+        run(async () => {
+          if ((await requireUserId()) !== userId) {
+            throw new RepositoryError('forbidden', 'Not allowed.');
+          }
+          const rows = unwrap(
+            await client.from('rooms').select(ROOM_COLUMNS).order('created_at'),
+          ) as RoomRow[];
+          return rows.map(toRoom);
+        }),
+      getById: (roomId) => run(() => getRoom(roomId)),
+      create: ({ name }) =>
+        run(async () => {
+          const row = unwrap(await client.rpc('create_room', { p_name: name })) as RoomRow;
+          return toRoom(row);
+        }),
+      previewByCode: (code) =>
+        run(async () => {
+          const rows = unwrap(
+            await client.rpc('preview_invite', { p_code: normalizeJoinCode(code) }),
+          ) as {
+            status: JoinStatus;
+            room_id: string;
+            room_name: string;
+            active_member_count: number;
+            already_member: boolean;
+          }[];
+          const row = rows[0];
+          if (!row) throw joinStatusError('invalid_code');
+          if (row.status !== 'ok') throw joinStatusError(row.status);
+          const preview: InvitePreview = {
+            roomId: row.room_id,
+            roomName: row.room_name,
+            activeMemberCount: row.active_member_count,
+            alreadyMember: row.already_member,
+          };
+          return preview;
+        }),
+      joinByCode: ({ userId, code }) =>
+        run(async () => {
+          if ((await requireUserId()) !== userId) {
+            throw new RepositoryError('forbidden', 'Not allowed.');
+          }
+          const rows = unwrap(
+            await client.rpc('join_room', { p_code: normalizeJoinCode(code) }),
+          ) as ({ status: JoinStatus } & {
+            room_id: string;
+            room_name: string;
+            owner_user_id: string | null;
+            created_at: string;
+          })[];
+          const row = rows[0];
+          if (!row) throw joinStatusError('invalid_code');
+          if (row.status !== 'ok') throw joinStatusError(row.status);
+          return toRoom({
+            id: row.room_id,
+            name: row.room_name,
+            owner_user_id: row.owner_user_id,
+            created_at: row.created_at,
+          });
+        }),
+      listMembers: (roomId) =>
+        run(async () => {
+          await getRoom(roomId);
+          const rows = unwrap(
+            await client
+              .from('room_members')
+              .select(MEMBER_COLUMNS)
+              .eq('room_id', roomId)
+              .order('joined_at'),
+          ) as MemberRow[];
+          return rows.map(toMember);
+        }),
+      getInvite: (roomId) =>
+        run(async () => {
+          const rows = unwrap(
+            await client.rpc('get_room_invite', { p_room_id: roomId }),
+          ) as InviteRow[];
+          if (!rows[0]) throw new RepositoryError('not_found', 'This room has no invite yet.');
+          return toInvite(rows[0]);
+        }),
+      // The acting member is taken from the session on the server, never from the request.
+      regenerateInvite: ({ roomId }) =>
+        run(async () => {
+          const rows = unwrap(
+            await client.rpc('regenerate_room_invite', { p_room_id: roomId }),
+          ) as InviteRow[];
+          if (!rows[0]) throw new RepositoryError('not_found', "We couldn't find that room.");
+          return toInvite(rows[0]);
+        }),
+    },
+
+    expenses: {
+      list: (roomId) =>
+        run(async () => {
+          await getRoom(roomId);
+          const rows = unwrap(
+            await client
+              .from('expenses')
+              .select(EXPENSE_COLUMNS)
+              .eq('room_id', roomId)
+              .order('paid_at', { ascending: false })
+              .order('created_at', { ascending: false }),
+          ) as unknown as ExpenseRow[];
+          return rows.map(toExpense);
+        }),
+      getById: (expenseId) => run(() => getExpense(expenseId)),
+      getLatestMeralco: (roomId) =>
+        run(async () => {
+          await getRoom(roomId);
+          const row = unwrap(
+            await client
+              .from('expenses')
+              .select(EXPENSE_COLUMNS)
+              .eq('room_id', roomId)
+              .eq('category', 'meralco')
+              .eq('status', 'active')
+              .order('paid_at', { ascending: false })
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+          ) as unknown as ExpenseRow | null;
+          return row ? toExpense(row) : null;
+        }),
+      create: (input) =>
+        run(async () => {
+          const row = unwrap(
+            await client.rpc('create_expense', {
+              p_room_id: input.roomId,
+              p_payer_member_id: input.payerMemberId,
+              p_category: input.category,
+              p_meralco_billing: input.meralcoBilling ?? null,
+              p_split_mode: input.splitMode,
+              p_amount_centavos: input.amountCentavos,
+              p_paid_at: input.paidAt,
+              p_participant_member_ids: input.participantMemberIds,
+              p_note: input.note ?? null,
+              p_external_reference: input.externalReference ?? null,
+              p_idempotency_key: input.idempotencyKey,
+            }),
+          ) as ExpenseRow;
+          // Read it back with its shares.
+          return getExpense(row.id);
+        }),
+      void: (expenseId) =>
+        run(async () => {
+          unwrap(await client.rpc('void_expense', { p_expense_id: expenseId }));
+        }),
+    },
+
+    settlements: {
+      list: (roomId) =>
+        run(async () => {
+          await getRoom(roomId);
+          const rows = unwrap(
+            await client
+              .from('settlements')
+              .select(SETTLEMENT_COLUMNS)
+              .eq('room_id', roomId)
+              .order('paid_at', { ascending: false })
+              .order('created_at', { ascending: false }),
+          ) as SettlementRow[];
+          return rows.map(toSettlement);
+        }),
+      create: (input) =>
+        run(async () => {
+          const row = unwrap(
+            await client.rpc('create_settlement', {
+              p_room_id: input.roomId,
+              p_from_member_id: input.fromMemberId,
+              p_to_member_id: input.toMemberId,
+              p_amount_centavos: input.amountCentavos,
+              p_method: input.method,
+              p_paid_at: input.paidAt,
+              p_note: input.note ?? null,
+              p_idempotency_key: input.idempotencyKey,
+            }),
+          ) as SettlementRow;
+          return toSettlement(row);
+        }),
+      void: (settlementId) =>
+        run(async () => {
+          unwrap(await client.rpc('void_settlement', { p_settlement_id: settlementId }));
+        }),
+    },
+
+    balances: {
+      getRoomBalances: (roomId) =>
+        run(async () => {
+          const rows = unwrap(
+            await client.rpc('get_room_balances', { p_room_id: roomId }),
+          ) as BalanceRow[];
+          return toBalances(rows);
+        }),
+    },
+
+    activity: {
+      list: (roomId, options) =>
+        run(async () => {
+          await getRoom(roomId);
+          let query = client
+            .from('activity_events')
+            .select(ACTIVITY_COLUMNS)
+            .eq('room_id', roomId)
+            .order('created_at', { ascending: false });
+          // Without a limit the newest 200 events are enough for the feed.
+          query = query.limit(Math.min(Math.max(options?.limit ?? 200, 1), 200));
+          const rows = unwrap(await query) as ActivityRow[];
+          return rows.map(toActivity);
+        }),
+    },
+  };
+}
