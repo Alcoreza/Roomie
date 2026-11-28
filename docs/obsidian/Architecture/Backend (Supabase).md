@@ -64,9 +64,14 @@ Errors use SQLSTATE `P0001` with `hint` = the app's `RepositoryErrorCode`.
 
 ## Auth settings for the hosted project (set in the dashboard)
 
-Local `supabase/config.jsonc` already has these; the hosted project needs them set by hand:
+Local `supabase/config.jsonc` already has these; the hosted project needs them set by hand.
+The current hosted-development setting intentionally differs where noted:
 
-- Email confirmations on; secure password change on.
+- **Development only:** email/password authentication is enabled, but **Confirm email is
+  currently off** so account creation can be tested without the hosted provider's restricted
+  email service.
+- **Before public release:** configure custom SMTP, turn Confirm email back on, and verify the
+  complete confirmation-link flow. Secure password change should remain on.
 - Minimum password length 8, letters and digits.
 - Anonymous sign-ins off. Manual linking off.
 - Leaked password protection on (paid plans).
@@ -89,8 +94,9 @@ Local `supabase/config.jsonc` already has these; the hosted project needs them s
   `.env.local` (git-ignored). `src/config/env.ts` refuses to start with a secret key.
 - Saved sign-ins are restored at launch (checked with the server), and the app signs out
   locally when the session ends.
-- Sign-up needs email confirmation: the Create account screen shows "we sent a confirmation
-  link" and the person signs in after confirming.
+- With the current development setting, sign-up creates a session immediately. In production,
+  after custom SMTP and Confirm email are enabled, the Create account screen will show "we sent
+  a confirmation link" and the person signs in after confirming.
 
 ## Not built yet
 

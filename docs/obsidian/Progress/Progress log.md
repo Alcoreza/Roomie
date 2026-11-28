@@ -4,6 +4,19 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-28: Hosted Auth development setting
+
+- Confirmed the linked Roomie Supabase project is `ACTIVE_HEALTHY`; all three migrations are
+  present in production. No additional backend-server activation is required.
+- Email/password authentication remains enabled, but **Confirm email was turned off temporarily
+  for development** because Supabase's built-in hosted email service blocked test delivery and
+  then reached its email rate limit.
+- Before public release, configure custom SMTP, turn Confirm email back on, and test registration,
+  confirmation links, sign-in and password recovery end to end.
+- Expanded the Supabase adapter's Auth error mapping so unauthorized email delivery and disabled
+  email registration show actionable messages instead of a generic failure. Focused tests,
+  typecheck and Expo lint pass.
+
 ## 2026-11-28: Backend adapter and live-access hardening
 
 - Supabase logout now uses local scope, so signing out clears the current device without
