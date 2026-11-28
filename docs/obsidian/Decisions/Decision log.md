@@ -13,7 +13,9 @@ Use one entry per decision. Newest at the top. Template: [[ADR template]].
 - Meralco has its own page (`/meralco`): latest load, this month's spend, number of loads,
   usual gap between loads, every load, and the Add Meralco button. Home links to it.
 - New Calendar tab: every expense and payment on the day it was paid, visible to all members.
-  Filters: All / Expenses / Payments, category, and person (paid, received or has a share).
+  Filters (dropdowns, changed from pills at the person's request on 2026-11-28): Show
+  (everything / expenses / payments), Category (turned off for payments) and Person (paid,
+  received or has a share). `SelectField` wraps the native @expo/ui menu Picker.
   Expenses are a filled dot, payments a ring, so shape and not only colour tells them apart.
   Read-only, built on the existing member-only reads: no new tables or functions.
 

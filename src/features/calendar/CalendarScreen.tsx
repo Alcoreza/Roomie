@@ -1,11 +1,21 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { Fragment, memo, useCallback, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/feedback';
-import { AppText, Button, Card, Chip, Icon, IconButton, Screen, StatusPill } from '@/components/ui';
+import {
+  AppText,
+  Button,
+  Card,
+  Icon,
+  IconButton,
+  Screen,
+  SelectField,
+  type SelectOption,
+  StatusPill,
+} from '@/components/ui';
 import {
   buildCalendarEntries,
   dayKey,
@@ -18,9 +28,14 @@ import {
   type CalendarKindFilter,
 } from '@/domain/calendar';
 import { CATEGORY_LABELS, METHOD_LABELS } from '@/domain/labels';
-import { EXPENSE_CATEGORIES, type ID, type Settlement } from '@/domain/models';
+import {
+  EXPENSE_CATEGORIES,
+  type ExpenseCategory,
+  type ID,
+  type Settlement,
+} from '@/domain/models';
 import { formatPHP } from '@/domain/money';
-import { fonts, radius, screenPadding, spacing, touchTarget, useColors } from '@/theme';
+import { fonts, radius, spacing, touchTarget, useColors } from '@/theme';
 import { formatTime } from '@/utils/dates';
 
 import { ExpenseRow } from '../expenses/ExpenseRow';
@@ -28,10 +43,15 @@ import { useExpenses } from '../expenses/hooks';
 import { useMemberDirectory, type MemberDirectory } from '../rooms/hooks';
 import { useSettlements } from '../settlements/hooks';
 
-const KIND_FILTERS: { value: CalendarKindFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
+const KIND_FILTERS: SelectOption<CalendarKindFilter>[] = [
+  { value: 'all', label: 'Everything' },
   { value: 'expenses', label: 'Expenses' },
   { value: 'payments', label: 'Payments' },
+];
+
+const CATEGORY_OPTIONS: SelectOption<ExpenseCategory | 'all'>[] = [
+  { value: 'all', label: 'Any' },
+  ...EXPENSE_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] })),
 ];
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -146,68 +166,36 @@ export function CalendarScreen({ roomId }: { roomId: ID }) {
         Calendar
       </AppText>
 
-      <View style={styles.filters}>
-        <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel="Show">
-          {KIND_FILTERS.map((f) => (
-            <Chip
-              key={f.value}
-              label={f.label}
-              selected={filters.kind === f.value}
-              onPress={() => setFilter('kind', f.value)}
-              testID={`calendar-kind-${f.value}`}
-            />
-          ))}
-        </View>
-        {filters.kind !== 'payments' ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.bleed}
-            contentContainerStyle={[styles.chipRow, styles.bleedContent]}
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Category">
-            <Chip
-              label="Any category"
-              selected={filters.category === 'all'}
-              onPress={() => setFilter('category', 'all')}
-              testID="calendar-category-all"
-            />
-            {EXPENSE_CATEGORIES.map((c) => (
-              <Chip
-                key={c}
-                label={CATEGORY_LABELS[c]}
-                selected={filters.category === c}
-                onPress={() => setFilter('category', c)}
-                testID={`calendar-category-${c}`}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
-        {directory ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.bleed}
-            contentContainerStyle={[styles.chipRow, styles.bleedContent]}
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Person">
-            <Chip
-              label="Everyone"
-              selected={filters.memberId === 'all'}
-              onPress={() => setFilter('memberId', 'all')}
-              testID="calendar-member-all"
-            />
-            {directory.active.map((m) => (
-              <Chip
-                key={m.id}
-                label={m.id === directory.current?.id ? 'You' : m.displayName}
-                selected={filters.memberId === m.id}
-                onPress={() => setFilter('memberId', m.id)}
-                testID={`calendar-member-${m.id}`}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
+      <View style={styles.filters} accessibilityRole="toolbar" accessibilityLabel="Filters">
+        <SelectField
+          label="Show"
+          value={filters.kind}
+          options={KIND_FILTERS}
+          onChange={(value) => setFilter('kind', value)}
+          testID="calendar-kind"
+        />
+        <SelectField
+          label="Category"
+          value={filters.category}
+          options={CATEGORY_OPTIONS}
+          onChange={(value) => setFilter('category', value)}
+          // Payments have no category.
+          disabled={filters.kind === 'payments'}
+          testID="calendar-category"
+        />
+        <SelectField
+          label="Person"
+          value={filters.memberId}
+          options={[
+            { value: 'all', label: 'Everyone' },
+            ...(directory?.active ?? []).map((m) => ({
+              value: m.id,
+              label: m.id === directory?.current?.id ? 'You' : m.displayName,
+            })),
+          ]}
+          onChange={(value) => setFilter('memberId', value)}
+          testID="calendar-member"
+        />
       </View>
 
       <Card padded={false} testID="calendar-month">
@@ -491,8 +479,7 @@ function PaymentRow({
 }
 
 const styles = StyleSheet.create({
-  filters: { gap: spacing.xs },
-  chipRow: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.xs },
+  filters: { flexDirection: 'row', gap: spacing.xs },
   monthBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -521,8 +508,6 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: radius.full },
   // Payments use a ring, expenses a filled dot: shape tells them apart, not only colour.
   ring: { width: 6, height: 6, borderRadius: radius.full, borderWidth: 1.5 },
-  bleed: { marginHorizontal: -screenPadding },
-  bleedContent: { paddingHorizontal: screenPadding },
   legend: {
     flexDirection: 'row',
     alignItems: 'center',
