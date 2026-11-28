@@ -28,6 +28,7 @@ export function IconButton({
   const color = { default: colors.text, primary: colors.primary, danger: colors.danger }[tone];
   return (
     <Pressable
+      android_ripple={{ color: 'rgba(35,39,47,0.12)', borderless: true }}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}

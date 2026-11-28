@@ -44,6 +44,7 @@ export function ChoiceCards<T extends string>({
           const selected = option.value === value;
           return (
             <Pressable
+              android_ripple={{ color: 'rgba(35,39,47,0.08)', foreground: true }}
               key={option.value}
               testID={testID ? `${testID}-${option.value}` : undefined}
               accessibilityRole="radio"
@@ -65,9 +66,7 @@ export function ChoiceCards<T extends string>({
                   size={22}
                   color={selected ? colors.onPrimarySoft : colors.textSecondary}
                 />
-                {selected ? (
-                  <Icon name="checkCircle" size={20} color={colors.primary} weight="fill" />
-                ) : null}
+                {selected ? <Icon name="checkCircle" size={20} color={colors.primary} /> : null}
               </View>
               <AppText
                 variant="bodyStrong"
@@ -100,6 +99,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderCurve: 'continuous',
     padding: spacing.sm + 2,
+    overflow: 'hidden',
     gap: spacing.xxs,
   },
   head: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xxs },

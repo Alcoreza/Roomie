@@ -29,6 +29,7 @@ export function Chip({
   const colors = useColors();
   return (
     <Pressable
+      android_ripple={{ color: 'rgba(35,39,47,0.08)', foreground: true }}
       testID={testID}
       accessibilityRole={role}
       accessibilityLabel={label}
@@ -68,6 +69,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.full,
     borderWidth: 1,
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xxs,

@@ -55,6 +55,7 @@ export function Card({
 
   return (
     <Pressable
+      android_ripple={{ color: 'rgba(35,39,47,0.06)', foreground: true }}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}

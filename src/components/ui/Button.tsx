@@ -48,10 +48,30 @@ export function Button({
   const isDisabled = disabled || loading;
 
   const palette = {
-    primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
-    secondary: { bg: colors.fill, fg: colors.text, border: colors.fill },
-    ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
-    destructive: { bg: colors.dangerSoft, fg: colors.danger, border: colors.dangerSoft },
+    primary: {
+      bg: colors.primary,
+      fg: colors.onPrimary,
+      border: colors.primary,
+      ripple: 'rgba(255,255,255,0.24)',
+    },
+    secondary: {
+      bg: colors.fill,
+      fg: colors.text,
+      border: colors.fill,
+      ripple: 'rgba(35,39,47,0.08)',
+    },
+    ghost: {
+      bg: 'transparent',
+      fg: colors.primary,
+      border: 'transparent',
+      ripple: 'rgba(76,110,168,0.12)',
+    },
+    destructive: {
+      bg: colors.dangerSoft,
+      fg: colors.danger,
+      border: colors.dangerSoft,
+      ripple: 'rgba(179,58,58,0.12)',
+    },
   }[variant];
 
   return (
@@ -63,15 +83,17 @@ export function Button({
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       onPress={() => {
-        if (Platform.OS !== 'web') void Haptics.selectionAsync();
+        // A light tick on iOS; Android shows the standard Material ripple instead.
+        if (Platform.OS === 'ios') void Haptics.selectionAsync();
         onPress?.();
       }}
+      android_ripple={{ color: palette.ripple, foreground: true }}
       style={({ pressed }) => [
         styles.base,
         size === 'lg' ? styles.lg : styles.md,
         { backgroundColor: palette.bg, borderColor: palette.border },
         fullWidth ? styles.fullWidth : null,
-        isDisabled ? styles.disabled : pressed ? styles.pressed : null,
+        isDisabled ? styles.disabled : pressed && Platform.OS !== 'android' ? styles.pressed : null,
         style,
       ]}>
       <View style={styles.content}>
@@ -98,6 +120,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     borderCurve: 'continuous',
     borderWidth: 1,
+    overflow: 'hidden', // clips the Android ripple to the pill shape
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.md,

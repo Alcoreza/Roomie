@@ -67,6 +67,7 @@ export function ListRow({
   }
   return (
     <Pressable
+      android_ripple={{ color: 'rgba(35,39,47,0.08)' }}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? [title, subtitle].filter(Boolean).join(', ')}

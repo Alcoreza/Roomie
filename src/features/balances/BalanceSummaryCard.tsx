@@ -43,7 +43,7 @@ export function BalanceSummaryCard({
         <Icon
           name={tone === 'negative' ? 'arrowOut' : 'arrowIn'}
           size={16}
-          weight="bold"
+          weight="semibold"
           color={tone === 'negative' ? colors.negative : colors.positive}
         />
         <AppText variant="subhead" tone="secondary">

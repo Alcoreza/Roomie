@@ -6,6 +6,13 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: Native audit fixes (impeccable audit 13/20)
+
+- One icon set: SF Symbols on iOS, Material Symbols on Android/web via expo-symbols, matching
+  the native tab bar. Phosphor and expo-linear-gradient removed.
+- Material ripple on every tappable surface on Android; haptic tick on iOS only.
+- Predictive Back enabled on Android; iPad support enabled (centred, width-capped layout).
+
 ## 2026-11-28: Quieter, modern pass (impeccable skill, Operate mode)
 
 - The person found the previous pass "slop". Following the impeccable skill's Operate-mode,

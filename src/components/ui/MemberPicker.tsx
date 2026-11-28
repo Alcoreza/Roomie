@@ -69,6 +69,7 @@ export function MemberPicker(props: MemberPickerProps) {
           const disabled = disabledIds.includes(member.id);
           return (
             <Pressable
+              android_ripple={{ color: 'rgba(35,39,47,0.08)' }}
               key={member.id}
               testID={testID ? `${testID}-${index}` : undefined}
               accessibilityRole={props.mode === 'single' ? 'radio' : 'checkbox'}

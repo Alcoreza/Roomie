@@ -18,7 +18,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     icon: './assets/expo.icon',
     // Placeholder identifier: confirm before the first store upload; it cannot change afterwards.
     bundleIdentifier: 'com.myroomie.app',
-    supportsTablet: false,
+    // iPad gets the same centred, width-capped layout as phones.
+    supportsTablet: true,
   },
   android: {
     // Placeholder identifier: confirm before the first Play Store upload; it cannot change afterwards.
@@ -29,7 +30,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
-    predictiveBackGestureEnabled: false,
+    // Android 14+ predictive Back: users see where Back will take them.
+    predictiveBackGestureEnabled: true,
     // The prototype needs no device permissions. Keep this list empty until a feature needs one.
     permissions: [],
   },
