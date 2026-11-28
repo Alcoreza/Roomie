@@ -118,6 +118,32 @@ describe('mock backend', () => {
     expect(before - after).toBe(1000);
   });
 
+  it('refuses a payment larger than what is owed', async () => {
+    const { repositories } = await signedInAs('bea@example.com');
+    const owed = amountOwed(await repositories.balances.getRoomBalances(R.narra), M.bea, M.alex);
+    await expect(
+      repositories.settlements.create({
+        roomId: R.narra,
+        fromMemberId: M.bea,
+        toMemberId: M.alex,
+        amountCentavos: owed + 1,
+        method: 'cash',
+        paidAt: new Date().toISOString(),
+        createdByMemberId: M.bea,
+        idempotencyKey: 'over',
+      }),
+    ).rejects.toMatchObject({ code: 'validation' });
+  });
+
+  it('lets only the room owner void records', async () => {
+    const { repositories } = await signedInAs('carlo@example.com');
+    const latest = (await repositories.expenses.getLatestMeralco(R.narra))!;
+    // Carlo recorded this expense but is not the owner.
+    await expect(repositories.expenses.void(latest.id, M.carlo)).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+  });
+
   it('refuses to record on behalf of another member', async () => {
     const { repositories } = await signedInAs('bea@example.com');
     await expect(

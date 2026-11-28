@@ -1,4 +1,4 @@
-import { calculatePairwiseBalances } from '@/domain/calculateBalances';
+import { amountOwed, calculatePairwiseBalances } from '@/domain/calculateBalances';
 import { MAX_AMOUNT_CENTAVOS } from '@/domain/money';
 import type {
   ActivityEvent,
@@ -110,13 +110,10 @@ export function createMockBackend(options: MockBackendOptions = {}): {
     return membership;
   }
 
-  /** MVP rule (pending product decision 2): the record's creator or the room owner may void. */
-  function requireCanVoid(actor: RoomMember, createdByMemberId: ID) {
-    if (actor.role !== 'owner' && actor.id !== createdByMemberId) {
-      throw new RepositoryError(
-        'forbidden',
-        'Only the person who recorded this or the room owner can void it.',
-      );
+  /** Product decision 2: only the room owner (creator/admin) can void a record. */
+  function requireCanVoid(actor: RoomMember) {
+    if (actor.role !== 'owner') {
+      throw new RepositoryError('forbidden', 'Only the room owner can void records.');
     }
   }
 
@@ -430,7 +427,7 @@ export function createMockBackend(options: MockBackendOptions = {}): {
           const expense = state.db.expenses.find((e) => e.id === expenseId);
           if (!expense) throw new RepositoryError('not_found', "We couldn't find that expense.");
           const actor = requireActor(expense.roomId, actorMemberId);
-          requireCanVoid(actor, expense.createdByMemberId);
+          requireCanVoid(actor);
           if (expense.status === 'voided') return;
           expense.status = 'voided';
           expense.voidedAt = now().toISOString();
@@ -464,6 +461,23 @@ export function createMockBackend(options: MockBackendOptions = {}): {
           }
           requireActiveMember(input.roomId, input.fromMemberId, 'The sender');
           requireActiveMember(input.roomId, input.toMemberId, 'The receiver');
+          // Product decision 1: a payment can't be more than what is currently owed.
+          const owed = amountOwed(
+            calculatePairwiseBalances(
+              state.db.expenses.filter((e) => e.roomId === input.roomId),
+              state.db.settlements.filter((s) => s.roomId === input.roomId),
+            ),
+            input.fromMemberId,
+            input.toMemberId,
+          );
+          if (input.amountCentavos > owed) {
+            throw new RepositoryError(
+              'validation',
+              owed === 0
+                ? 'Nothing is owed between these two right now.'
+                : "A payment can't be more than what is currently owed.",
+            );
+          }
           const settlement: Settlement = {
             id: newId(),
             roomId: input.roomId,
@@ -496,7 +510,7 @@ export function createMockBackend(options: MockBackendOptions = {}): {
           const settlement = state.db.settlements.find((s) => s.id === settlementId);
           if (!settlement) throw new RepositoryError('not_found', "We couldn't find that payment.");
           const actor = requireActor(settlement.roomId, actorMemberId);
-          requireCanVoid(actor, settlement.createdByMemberId);
+          requireCanVoid(actor);
           if (settlement.status === 'voided') return;
           settlement.status = 'voided';
           settlement.voidedAt = now().toISOString();

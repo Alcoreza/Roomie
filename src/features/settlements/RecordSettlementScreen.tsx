@@ -121,6 +121,7 @@ function SettlementForm({
   });
   const owed = balances.data && fromId && toId ? amountOwed(balances.data, fromId, toId) : null;
   const entered = parsePesoInput(amountText);
+  // Product decision 1: payments can't exceed what is currently owed.
   const overpay = owed !== null && entered !== null && entered > owed;
 
   const members = useMemo(
@@ -173,7 +174,10 @@ function SettlementForm({
         <Button
           title="Review payment"
           size="lg"
-          onPress={handleSubmit((values) => setConfirming(values))}
+          onPress={handleSubmit((values) => {
+            if (!overpay) setConfirming(values);
+          })}
+          disabled={overpay}
           testID="settlement-review"
         />
       }>
@@ -262,10 +266,10 @@ function SettlementForm({
         <Card tone="negative" testID="overpay-warning">
           <View style={styles.warning}>
             <Icon name="warning" size={18} color={colors.negative} />
-            <AppText variant="subhead" style={styles.flex}>
-              {`This is more than the ${formatPHP(owed ?? 0)} currently owed. The extra ${formatPHP(
-                (entered ?? 0) - (owed ?? 0),
-              )} will count as credit: ${nameOf(toId)} will owe ${nameOf(fromId) === 'You' ? 'you' : nameOf(fromId)} that amount.`}
+            <AppText variant="subhead" style={styles.flex} accessibilityRole="alert">
+              {owed === 0
+                ? `Nothing is owed between ${nameOf(fromId)} and ${nameOf(toId)} right now, so there's no payment to record.`
+                : `This is more than the ${formatPHP(owed ?? 0)} currently owed. Payments can't be more than what is owed.`}
             </AppText>
           </View>
         </Card>
@@ -347,11 +351,6 @@ function SettlementForm({
             <SummaryRow label="Paid on" value={formatDateTime(confirming.paidAt.toISOString())} />
             {confirming.note ? <SummaryRow label="Note" value={confirming.note} /> : null}
             <SummaryRow label="Recorded by" value="You" />
-            {overpay ? (
-              <AppText variant="footnote" tone="negative">
-                Heads up: this is more than is currently owed, so the extra becomes credit.
-              </AppText>
-            ) : null}
             {submitError ? (
               <AppText variant="footnote" tone="danger" accessibilityRole="alert">
                 {`${submitError.title}. ${submitError.message}`}

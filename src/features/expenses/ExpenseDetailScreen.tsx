@@ -176,7 +176,7 @@ export function ExpenseDetailScreen({ roomId, expenseId }: { roomId: ID; expense
       ) : null}
       {!voided && !mayVoid ? (
         <AppText variant="footnote" tone="muted">
-          Only the person who recorded this or the room owner can void it.
+          Only the room owner can void records.
         </AppText>
       ) : null}
 

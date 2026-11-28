@@ -59,7 +59,7 @@ describe('Record settlement', () => {
     expect(settlements.filter((s) => s.amountCentavos === 2000)).toHaveLength(1);
   });
 
-  it('warns when the payment is more than what is owed', async () => {
+  it('blocks a payment that is more than what is owed', async () => {
     await renderSignedIn(
       <RecordSettlementScreen
         roomId={roomId}
@@ -67,7 +67,9 @@ describe('Record settlement', () => {
       />,
       { user: BEA },
     );
-    expect(await screen.findByTestId('overpay-warning')).toHaveTextContent(/count as credit/);
+    expect(await screen.findByTestId('overpay-warning')).toHaveTextContent(/can't be more/);
+    await fireEvent.press(screen.getByTestId('settlement-review'));
+    expect(screen.queryByTestId('settlement-confirm-confirm')).toBeNull();
   });
 
   it('ignores a prefill for someone who is not a room member', async () => {

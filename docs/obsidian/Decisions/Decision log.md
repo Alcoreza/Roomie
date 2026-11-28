@@ -6,6 +6,13 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: No overpayments; only the owner voids
+
+- Settlements can't be more than what the sender currently owes the receiver (form blocks it,
+  backend rejects it). Replaces the provisional "allow as credit".
+- Only the room owner (creator/admin) can void expenses and payments. Replaces the provisional
+  "creator or owner".
+
 ## 2026-11-28: Meralco prepaid/postpaid and "no split" turns
 
 - Requested by the person: Add Meralco asks Prepaid or Postpaid. Prepaid loads can be split

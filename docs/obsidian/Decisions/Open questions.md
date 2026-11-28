@@ -6,9 +6,8 @@ tags: [decisions, open]
 
 From PRODUCT_PLAN.md §15, plus questions from the build.
 
-- [ ] 1. Can a settlement exceed what is owed (credit) or should it be blocked?
-      Prototype: allowed with a warning.
-- [ ] 2. Who can edit or void an expense? Prototype: creator or owner can void; no editing yet.
+- [x] 1. Can a settlement exceed what is owed? **No, it is blocked** (answered 2026-11-28).
+- [x] 2. Who can void? **Only the room owner (creator/admin)** (answered 2026-11-28). No editing yet.
 - [ ] 3. Settlement confirmation by the receiver in MVP? Prototype: no, recorder is shown.
 - [ ] 4. Invite validity. Prototype: codes last 24 hours, 6 uses.
 - [ ] 5. Retention period after account deletion and room archival.
