@@ -9,7 +9,6 @@ import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Icon } from './Icon';
-import { StatusPill } from './StatusPill';
 
 export interface BalanceCardProps {
   debtor: { id: string; name: string };
@@ -57,12 +56,6 @@ export function BalanceCard({
       <Avatar name={youOwe ? creditor.name : debtor.name} seed={youOwe ? creditor.id : debtor.id} />
       <View style={styles.text}>
         <AppText variant="body">{sentence}</AppText>
-        {youOwe || owedToYou ? (
-          <StatusPill
-            label={youOwe ? 'You owe' : 'Owed to you'}
-            tone={youOwe ? 'negative' : 'positive'}
-          />
-        ) : null}
       </View>
       <AppText variant="headline" numeric tone={tone === 'default' ? 'default' : tone}>
         {amount}
@@ -101,7 +94,7 @@ export function BalanceCard({
         <Button
           title="Record payment"
           icon="payment"
-          variant="secondary"
+          variant="ghost"
           onPress={onRecordPayment}
           style={styles.action}
           testID={testID ? `${testID}-record` : undefined}
@@ -114,7 +107,7 @@ export function BalanceCard({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   text: { flex: 1, gap: spacing.xxs },
-  action: { marginTop: spacing.sm },
+  action: { marginTop: spacing.xs, alignSelf: 'flex-start', paddingHorizontal: 0 },
   pressed: { opacity: 0.7 },
   chevronClosed: { transform: [{ rotate: '90deg' }] },
   chevronOpen: { transform: [{ rotate: '-90deg' }] },

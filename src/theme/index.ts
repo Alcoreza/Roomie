@@ -4,11 +4,11 @@ export * from './colors';
 export * from './spacing';
 export * from './typography';
 
-/** Soft, cool, low-contrast elevation. */
+/** Flat by default. Elevation is reserved for the hero panel and floating UI (toasts, sheets). */
 export const shadows = {
-  card: '0 2px 12px rgba(35, 45, 70, 0.06)',
+  card: '0 1px 2px rgba(35, 45, 70, 0.04)',
   raised: '0 8px 24px rgba(35, 45, 70, 0.12)',
-  hero: '0 12px 30px rgba(68, 102, 168, 0.28)',
+  hero: '0 8px 20px rgba(46, 74, 122, 0.18)',
 } as const;
 
 export const motion = {

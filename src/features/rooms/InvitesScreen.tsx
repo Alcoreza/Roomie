@@ -45,9 +45,7 @@ export function InvitesScreen({ roomId }: { roomId: ID }) {
   return (
     <Screen testID="invites-screen">
       <AppText variant="body" tone="secondary">
-        {
-          "Share this code only with your roommates. Anyone with it can join and see the room's expenses until it expires."
-        }
+        {'Share this code only with your roommates.'}
       </AppText>
       <Card tone="primary">
         <View style={styles.codeBox}>

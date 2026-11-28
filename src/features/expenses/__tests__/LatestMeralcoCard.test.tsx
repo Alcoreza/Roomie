@@ -21,7 +21,7 @@ describe('Home: latest Meralco card', () => {
     expect(screen.getByTestId('latest-meralco-amount')).toHaveTextContent('₱300.00');
     expect(screen.getAllByText(/Carlo Mendoza/).length).toBeGreaterThan(0);
     // Share status for the three roommates who did not pay.
-    await waitFor(() => expect(screen.getByText(/of 3 settled/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('0/3 settled')).toBeTruthy());
   });
 
   it('shows the empty state when the room has no Meralco load', async () => {

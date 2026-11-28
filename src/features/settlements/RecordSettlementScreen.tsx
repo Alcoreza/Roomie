@@ -181,11 +181,6 @@ function SettlementForm({
           testID="settlement-review"
         />
       }>
-      <AppText variant="body" tone="secondary">
-        Record money that was paid outside the app, for example in cash or by GCash. MyRoomie never
-        moves money.
-      </AppText>
-
       <Controller
         control={control}
         name="fromMemberId"

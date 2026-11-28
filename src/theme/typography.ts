@@ -18,7 +18,7 @@ export const fonts = {
 
 export const typography = {
   display: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 40, letterSpacing: -0.3 },
-  title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 34, letterSpacing: -0.2 },
+  title: { fontFamily: fonts.headingBold, fontSize: 26, lineHeight: 34, letterSpacing: -0.2 },
   title2: { fontFamily: fonts.headingBold, fontSize: 20, lineHeight: 28 },
   headline: { fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 24 },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24 },

@@ -4,7 +4,7 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/feedback';
-import { AppText, Button, Chip, StatCard } from '@/components/ui';
+import { AppText, Button, Chip } from '@/components/ui';
 import { webTabBarOffset } from '@/components/ui/Screen';
 import { HISTORY_FILTERS, matchesHistoryFilter, type HistoryFilter } from '@/domain/labels';
 import { monthLabel } from '@/domain/insights';
@@ -13,7 +13,7 @@ import { formatPHP } from '@/domain/money';
 import { maxContentWidth, radius, screenPadding, spacing, useColors } from '@/theme';
 
 import { useMemberDirectory } from '../rooms/hooks';
-import { useExpenses, useMonthSummary } from './hooks';
+import { useExpenses } from './hooks';
 import { ExpenseRow } from './ExpenseRow';
 
 export function HistoryScreen({ roomId }: { roomId: ID }) {
@@ -23,7 +23,6 @@ export function HistoryScreen({ roomId }: { roomId: ID }) {
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const expenses = useExpenses(roomId);
   const { directory } = useMemberDirectory(roomId);
-  const month = useMonthSummary(roomId, directory?.current?.id);
 
   const items = useMemo(
     () => (expenses.data ?? []).filter((e) => matchesHistoryFilter(e.category, filter)),
@@ -93,29 +92,6 @@ export function HistoryScreen({ roomId }: { roomId: ID }) {
       <AppText variant="display" accessibilityRole="header">
         History
       </AppText>
-      <AppText variant="subhead" tone="secondary">
-        Every expense, newest first. Voided entries stay visible.
-      </AppText>
-      <View style={styles.stats}>
-        <StatCard
-          label="This month"
-          value={month.summary ? formatPHP(month.summary.totalCentavos) : undefined}
-          caption={
-            month.summary
-              ? `${month.summary.expenseCount} ${month.summary.expenseCount === 1 ? 'expense' : 'expenses'}`
-              : undefined
-          }
-          icon="history"
-          accent={colors.primary}
-        />
-        <StatCard
-          label="Meralco this month"
-          value={month.summary ? formatPHP(month.summary.meralcoCentavos) : undefined}
-          caption="Loads and bills"
-          icon="bolt"
-          accent={colors.category.meralco.fg}
-        />
-      </View>
       <View
         style={styles.filters}
         accessibilityRole="radiogroup"
@@ -219,7 +195,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.lg,
   },
   stateGap: { gap: spacing.sm },
-  stats: { flexDirection: 'row', gap: spacing.sm },
   monthHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

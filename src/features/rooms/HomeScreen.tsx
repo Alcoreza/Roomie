@@ -4,21 +4,19 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Rumi } from '@/components/brand/rumi';
-import { DemoBanner, ErrorState, SkeletonBlock } from '@/components/feedback';
+import { ErrorState, SkeletonBlock } from '@/components/feedback';
 import {
-  ActionTile,
   AppText,
-  Appear,
   AvatarStack,
   Button,
+  Card,
   Icon,
+  ListRow,
   Screen,
   SectionHeader,
-  StatCard,
 } from '@/components/ui';
 import { formatPHP } from '@/domain/money';
 import type { ID } from '@/domain/models';
-import { useSignedInUser } from '@/providers/SessionProvider';
 import { spacing, useColors } from '@/theme';
 
 import { ActivityList } from '../activity/ActivityList';
@@ -27,24 +25,14 @@ import { useMonthSummary } from '../expenses/hooks';
 import { AddMeralcoButton, LatestMeralcoCard } from '../expenses/LatestMeralcoCard';
 import { useMemberDirectory, useRoom } from './hooks';
 
-function greeting(date: Date): string {
-  const hour = date.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
-}
-
 export function HomeScreen({ roomId }: { roomId: ID }) {
   const router = useRouter();
   const colors = useColors();
   const queryClient = useQueryClient();
-  const user = useSignedInUser();
   const room = useRoom(roomId);
   const { directory } = useMemberDirectory(roomId);
-  const [refreshing, setRefreshing] = useState(false);
-  const [now] = useState(() => new Date());
-  const firstName = user.displayName.split(' ')[0] ?? user.displayName;
   const month = useMonthSummary(roomId, directory?.current?.id);
+  const [refreshing, setRefreshing] = useState(false);
 
   const refresh = async () => {
     setRefreshing(true);
@@ -52,141 +40,116 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
     setRefreshing(false);
   };
 
+  const stats = [
+    { label: 'Room total', value: month.summary?.totalCentavos },
+    { label: 'Meralco', value: month.summary?.meralcoCentavos },
+    { label: 'Your share', value: month.summary?.myShareCentavos },
+  ];
+
   return (
-    <Screen edgeTop backdrop refreshing={refreshing} onRefresh={refresh} testID="home-screen">
-      <Appear index={0} style={styles.header}>
-        <View style={styles.headerTop}>
-          <View style={[styles.headerText, styles.flex]}>
-            <AppText variant="subhead" tone="secondary">
-              {`${greeting(now)}, ${firstName}`}
+    <Screen edgeTop refreshing={refreshing} onRefresh={refresh} testID="home-screen">
+      <View style={styles.header}>
+        <View style={styles.flex}>
+          {room.isPending ? (
+            <SkeletonBlock width="70%" height={30} />
+          ) : room.isError ? (
+            <ErrorState error={room.error} onRetry={() => room.refetch()} compact />
+          ) : (
+            <AppText variant="title" accessibilityRole="header" numberOfLines={2}>
+              {room.data.name}
             </AppText>
-            {room.isPending ? (
-              <SkeletonBlock width="70%" height={30} />
-            ) : room.isError ? (
-              <ErrorState error={room.error} onRetry={() => room.refetch()} compact />
-            ) : (
-              <View style={styles.roomRow}>
-                <Icon name="room" size={22} color={colors.primary} />
-                <AppText
-                  variant="title"
-                  accessibilityRole="header"
-                  numberOfLines={2}
-                  style={styles.flex}>
-                  {room.data.name}
+          )}
+          {directory ? (
+            <View style={styles.members}>
+              <AvatarStack
+                people={directory.active.map((m) => ({ id: m.id, name: m.displayName }))}
+                size={28}
+              />
+            </View>
+          ) : null}
+        </View>
+        <Rumi size={72} interactive />
+      </View>
+
+      <LatestMeralcoCard roomId={roomId} />
+      <AddMeralcoButton />
+
+      <SectionHeader title="This month" />
+      <Card padded={false} testID="month-summary">
+        <View style={styles.statRow}>
+          {stats.map((stat, index) => (
+            <View
+              key={stat.label}
+              style={[
+                styles.stat,
+                index > 0
+                  ? { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.separator }
+                  : null,
+              ]}
+              accessible
+              accessibilityLabel={
+                stat.value === undefined
+                  ? `${stat.label}: loading`
+                  : `${stat.label}: ${formatPHP(stat.value)}`
+              }>
+              <AppText variant="caption" tone="secondary" numberOfLines={1}>
+                {stat.label}
+              </AppText>
+              {stat.value === undefined ? (
+                <SkeletonBlock width="80%" height={20} />
+              ) : (
+                <AppText variant="headline" numeric numberOfLines={1} adjustsFontSizeToFit>
+                  {formatPHP(stat.value)}
                 </AppText>
-              </View>
-            )}
-          </View>
-          <Rumi size={76} interactive />
+              )}
+            </View>
+          ))}
         </View>
-        {directory ? (
-          <AvatarStack people={directory.active.map((m) => ({ id: m.id, name: m.displayName }))} />
-        ) : null}
-      </Appear>
+      </Card>
 
-      <Appear index={1}>
-        <LatestMeralcoCard roomId={roomId} />
-      </Appear>
-      <Appear index={2}>
-        <AddMeralcoButton />
-      </Appear>
+      <SectionHeader
+        title="Your balance"
+        action={<Button title="See all" variant="ghost" onPress={() => router.push('/balances')} />}
+      />
+      <BalanceSummaryCard
+        roomId={roomId}
+        memberId={directory?.current?.id}
+        onPress={() => router.push('/balances')}
+      />
 
-      <Appear index={3} style={styles.section}>
-        <SectionHeader title="This month" />
-        <View style={styles.statGrid}>
-          <StatCard
-            label="Room spending"
-            value={month.summary ? formatPHP(month.summary.totalCentavos) : undefined}
-            caption={
-              month.summary
-                ? `${month.summary.expenseCount} ${month.summary.expenseCount === 1 ? 'expense' : 'expenses'}`
-                : undefined
-            }
-            icon="history"
-            accent={colors.primary}
-            style={styles.statWide}
-            testID="stat-total"
-          />
-          <StatCard
-            label="Meralco"
-            value={month.summary ? formatPHP(month.summary.meralcoCentavos) : undefined}
-            caption="Loads and bills"
-            icon="bolt"
-            accent={colors.category.meralco.fg}
-            testID="stat-meralco"
-          />
-          <StatCard
-            label="Your share"
-            value={month.summary ? formatPHP(month.summary.myShareCentavos) : undefined}
-            caption="Of this month"
-            icon="members"
-            accent={colors.accent}
-            testID="stat-share"
-          />
-        </View>
-      </Appear>
-
-      <Appear index={4} style={styles.section}>
-        <SectionHeader
-          title="Your balance"
-          action={
-            <Button title="See all" variant="ghost" onPress={() => router.push('/balances')} />
-          }
+      <Card padded={false}>
+        <ListRow
+          title="Add expense"
+          leading={<Icon name="add" size={20} color={colors.primary} />}
+          onPress={() => router.push('/expenses/new')}
         />
-        <BalanceSummaryCard
-          roomId={roomId}
-          memberId={directory?.current?.id}
-          onPress={() => router.push('/balances')}
+        <ListRow
+          title="Record payment"
+          leading={<Icon name="payment" size={20} color={colors.primary} />}
+          onPress={() => router.push('/settlements/new')}
+          divider
         />
-      </Appear>
-
-      <Appear index={5} style={styles.section}>
-        <SectionHeader title="Quick actions" />
-        <View style={styles.tiles}>
-          <ActionTile
-            label="Add expense"
-            icon="add"
-            tint={colors.category.groceries}
-            onPress={() => router.push('/expenses/new')}
-          />
-          <ActionTile
-            label="Record payment"
-            icon="payment"
-            tint={colors.category.water}
-            onPress={() => router.push('/settlements/new')}
-          />
-          <ActionTile
-            label="Invite"
-            icon="invite"
-            tint={colors.category.internet}
-            onPress={() => router.push('/invites')}
-          />
-        </View>
-      </Appear>
-
-      <Appear index={6} style={styles.section}>
-        <SectionHeader
-          title="Recent activity"
-          action={
-            <Button title="History" variant="ghost" onPress={() => router.push('/history')} />
-          }
+        <ListRow
+          title="Invite roommates"
+          leading={<Icon name="invite" size={20} color={colors.primary} />}
+          onPress={() => router.push('/invites')}
+          divider
         />
-        <ActivityList roomId={roomId} limit={5} />
-      </Appear>
+      </Card>
 
-      <DemoBanner />
+      <SectionHeader
+        title="Recent activity"
+        action={<Button title="History" variant="ghost" onPress={() => router.push('/history')} />}
+      />
+      <ActivityList roomId={roomId} limit={5} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { gap: spacing.sm, marginTop: spacing.xs },
-  headerTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  headerText: { gap: spacing.xxs },
-  roomRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  flex: { flex: 1 },
-  section: { gap: spacing.sm },
-  tiles: { flexDirection: 'row', gap: spacing.sm },
-  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  statWide: { flexBasis: '100%' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
+  flex: { flex: 1, gap: spacing.xs },
+  members: { flexDirection: 'row' },
+  statRow: { flexDirection: 'row' },
+  stat: { flex: 1, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.sm, gap: 4 },
 });

@@ -25,10 +25,10 @@ export const colors = {
   onPrimarySoft: '#2D4A7C',
   accent: '#2C6E6A',
   accentSoft: '#E3F3F1',
-  background: '#F7F8FA',
+  background: '#F6F7F9',
   surface: '#FFFFFF',
   surfaceMuted: '#F0F2F5',
-  border: '#E1E5EB',
+  border: '#E2E6EC',
   separator: '#EDF0F4',
   text: '#23272F',
   textSecondary: '#545B67',
@@ -44,12 +44,14 @@ export const colors = {
   overlay: 'rgba(30, 33, 40, 0.38)',
   toast: '#2B3140',
   onToast: '#FFFFFF',
-  /** Two-stop gradient for the hero card on a screen (white text on top, ≥5:1). */
-  heroGradient: ['#4466A8', '#2B7874'] as const,
+  /** The one solid accent panel per screen (white text ≥8:1). */
+  hero: '#2E4A7A',
   onHero: '#FFFFFF',
-  heroChip: 'rgba(255, 255, 255, 0.18)',
-  /** Very soft decorative blobs behind screen headers. */
-  blobs: ['#DCE6F7', '#D8EFEB', '#ECE4F7'] as const,
+  /** Secondary text on the hero panel (tinted from the hue, not grey; ≥6:1). */
+  onHeroMuted: '#C9D6EC',
+  heroChip: 'rgba(255, 255, 255, 0.14)',
+  /** Neutral fill for secondary buttons and quiet controls. */
+  fill: '#EEF1F5',
   category: {
     meralco: { bg: '#FDF0D2', fg: '#8A5A00' },
     water: { bg: '#DDEEF8', fg: '#1F5F86' },

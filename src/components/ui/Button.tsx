@@ -49,7 +49,7 @@ export function Button({
 
   const palette = {
     primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
-    secondary: { bg: colors.primarySoft, fg: colors.onPrimarySoft, border: colors.primarySoft },
+    secondary: { bg: colors.fill, fg: colors.text, border: colors.fill },
     ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
     destructive: { bg: colors.dangerSoft, fg: colors.danger, border: colors.dangerSoft },
   }[variant];

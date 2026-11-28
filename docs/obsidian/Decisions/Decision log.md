@@ -6,6 +6,17 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: Quieter, modern pass (impeccable skill, Operate mode)
+
+- The person found the previous pass "slop". Following the impeccable skill's Operate-mode,
+  quieter and craft-floor guidance: removed drifting background shapes, gradients, card orbs,
+  accent bars, staggered page-load animations, eyebrow/greeting lines and filler subtitles.
+- One solid deep-blue panel per screen (latest Meralco, balances, profile); everything else is
+  flat white cards with hairline borders. Quick actions are a plain list. Balances summary
+  merged into the panel. Rumi stays (explicit request).
+- impeccable's launcher binary was not run (it downloads an executable); its reference guides
+  were read directly instead.
+
 ## 2026-11-28: Light theme only; Rumi replaces Roomie
 
 - One light theme ("Calm Daylight": white and near-white surfaces, dusty blue + teal accent).

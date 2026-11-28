@@ -39,9 +39,6 @@ export function CreateRoomScreen() {
           testID="create-room-submit"
         />
       }>
-      <AppText variant="body" tone="secondary">
-        You will be the room owner. We will make a join code you can share with your roommates.
-      </AppText>
       <Controller
         control={control}
         name="name"

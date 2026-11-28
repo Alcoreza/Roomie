@@ -262,9 +262,6 @@ function ExpenseFormInner({
                   />
                 ))}
               </View>
-              <AppText variant="footnote" tone="muted">
-                For Meralco load, use Add Meralco Load on Home.
-              </AppText>
             </View>
           )}
         />
@@ -362,11 +359,6 @@ function ExpenseFormInner({
             />
           )}
         />
-      ) : null}
-      {isPostpaid ? (
-        <AppText variant="footnote" tone="secondary">
-          Postpaid bills are split equally between the roommates you pick.
-        </AppText>
       ) : null}
 
       {noSplit ? (

@@ -50,10 +50,6 @@ export function JoinRoomScreen() {
 
   return (
     <Screen testID="join-room-screen">
-      <AppText variant="body" tone="secondary">
-        Ask the room owner for the 6-character code. You can find it in their Settings under Invite
-        roommates.
-      </AppText>
       <DemoBanner message="Demo codes: NARRA3 (Narra Hall · Room 304) and ACAC24 (Acacia Hall · Room 210)." />
       <Controller
         control={control}

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { EmptyState, ErrorState, SkeletonBlock } from '@/components/feedback';
-import { AppText, Avatar, Button, Card, HeroCard, Icon } from '@/components/ui';
+import { AppText, Button, Card, HeroCard, Icon } from '@/components/ui';
 import { amountOwed } from '@/domain/calculateBalances';
 import { describeSharing } from '@/domain/labels';
 import { formatPHP } from '@/domain/money';
@@ -82,6 +82,7 @@ export function LatestMeralcoCard({ roomId }: { roomId: ID }) {
     : null;
 
   const onHero = { color: colors.onHero };
+  const muted = { color: colors.onHeroMuted };
   const settledCount = settledIds?.length ?? 0;
   const progress = others.length > 0 ? settledCount / others.length : 1;
 
@@ -96,87 +97,58 @@ export function LatestMeralcoCard({ roomId }: { roomId: ID }) {
       accessibilityHint="Opens the expense details"
       testID="latest-meralco">
       <View style={styles.header}>
-        <Icon name="bolt" size={20} color={colors.onHero} />
-        <AppText variant="subhead" style={[onHero, styles.label]}>
+        <Icon name="bolt" size={18} color={colors.onHeroMuted} />
+        <AppText variant="subhead" style={[muted, styles.label]}>
           {expense.meralcoBilling === 'postpaid' ? 'Latest Meralco bill' : 'Latest Meralco load'}
         </AppText>
-        <View style={[styles.whenChip, { backgroundColor: colors.heroChip }]}>
-          <AppText variant="caption" style={onHero}>
-            {formatRelative(expense.paidAt)}
-          </AppText>
-        </View>
+        <AppText variant="subhead" style={muted}>
+          {formatRelative(expense.paidAt)}
+        </AppText>
+        <Icon name="chevronRight" size={16} color={colors.onHeroMuted} />
       </View>
       <AppText variant="amount" numeric style={onHero} testID="latest-meralco-amount">
         {formatPHP(expense.amountCentavos)}
       </AppText>
-      <View style={styles.payer}>
-        <Avatar name={payerName} seed={expense.payerMemberId} size={28} ringColor={colors.onHero} />
-        <AppText variant="body" style={[onHero, styles.flex]}>
-          <AppText variant="bodyStrong" style={onHero}>
-            {payerIsMe ? 'You' : payerName}
-          </AppText>
-          {` paid · ${formatDateTime(expense.paidAt)}`}
+      <AppText variant="body" style={muted}>
+        <AppText variant="bodyStrong" style={onHero}>
+          {payerIsMe ? 'You' : payerName}
         </AppText>
-      </View>
-      <View style={[styles.typeChip, { backgroundColor: colors.heroChip }]}>
-        <AppText variant="caption" style={onHero} testID="latest-meralco-sharing">
+        {` paid · ${formatDateTime(expense.paidAt)}`}
+      </AppText>
+
+      <View style={[styles.divider, { backgroundColor: colors.heroChip }]} />
+
+      <View style={styles.footer}>
+        <AppText variant="footnote" style={muted} testID="latest-meralco-sharing">
           {describeSharing(expense)}
         </AppText>
-      </View>
-      {expense.splitMode === 'none' ? (
-        <AppText variant="footnote" style={[onHero, styles.status]}>
-          {`${payerIsMe ? 'Your' : `${payerName.split(' ')[0]}'s`} turn in the load schedule. Nobody owes anything for this one.`}
-        </AppText>
-      ) : null}
-      {others.length > 0 ? (
-        <View style={styles.status}>
-          {settledIds ? (
-            <>
-              <View style={styles.progressRow}>
-                <AppText variant="caption" style={onHero}>
-                  {`${settledCount} of ${others.length} settled up`}
-                </AppText>
+        {expense.splitMode === 'none' ? (
+          <AppText variant="footnote" style={onHero}>
+            No one owes
+          </AppText>
+        ) : others.length > 0 ? (
+          settledIds ? (
+            <View style={styles.progressRow}>
+              <View
+                style={[styles.track, { backgroundColor: colors.heroChip }]}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants">
                 <View
-                  style={[styles.track, { backgroundColor: colors.heroChip }]}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants">
-                  <View
-                    style={[
-                      styles.fill,
-                      { width: `${Math.round(progress * 100)}%`, backgroundColor: colors.onHero },
-                    ]}
-                  />
-                </View>
+                  style={[
+                    styles.fill,
+                    { width: `${Math.round(progress * 100)}%`, backgroundColor: colors.onHero },
+                  ]}
+                />
               </View>
-              <View style={styles.shareList}>
-                {others.map((share) => {
-                  const settled = settledIds.includes(share.memberId);
-                  const name = directory?.shortNameOf(share.memberId) ?? '…';
-                  return (
-                    <View
-                      key={share.memberId}
-                      style={[styles.shareChip, { backgroundColor: colors.heroChip }]}>
-                      <AppText variant="caption" style={onHero} numeric>
-                        {`${settled ? '✓' : '○'} ${name} · ${formatPHP(share.amountCentavos)} · ${
-                          settled ? 'settled up' : 'still owes'
-                        }`}
-                      </AppText>
-                    </View>
-                  );
-                })}
-              </View>
-              <AppText variant="caption" style={[onHero, styles.note]}>
-                {`Settled up means they don't owe ${payerIsMe ? 'you' : payerName.split(' ')[0]} anything overall right now.`}
+              <AppText variant="footnote" style={onHero} numeric>
+                {`${settledCount}/${others.length} settled`}
               </AppText>
-            </>
+            </View>
           ) : (
-            <SkeletonBlock width="50%" height={12} />
-          )}
-        </View>
-      ) : null}
-      <AppText variant="subhead" style={[onHero, styles.details]}>
-        {'View details ›'}
-      </AppText>
+            <SkeletonBlock width={80} height={10} />
+          )
+        ) : null}
+      </View>
     </HeroCard>
   );
 }
@@ -196,29 +168,16 @@ export function AddMeralcoButton() {
 
 const styles = StyleSheet.create({
   skeleton: { gap: spacing.sm },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.sm },
-  label: { fontFamily: fonts.bodyMedium, flexShrink: 1 },
-  whenChip: {
-    marginLeft: 'auto',
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 3,
-    borderRadius: radius.full,
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.xs },
+  label: { flex: 1, fontFamily: fonts.bodyMedium },
+  divider: { height: StyleSheet.hairlineWidth, marginVertical: spacing.md },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
-  payer: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xxs },
-  flex: { flex: 1 },
-  typeChip: {
-    alignSelf: 'flex-start',
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-  },
-  status: { marginTop: spacing.md, gap: spacing.xs },
-  progressRow: { gap: 6 },
-  track: { height: 6, borderRadius: radius.full, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: radius.full },
-  shareList: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  shareChip: { paddingHorizontal: spacing.xs, paddingVertical: 4, borderRadius: radius.full },
-  note: { opacity: 0.95 },
-  details: { marginTop: spacing.md, fontFamily: fonts.bodyBold },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  track: { width: 64, height: 4, borderRadius: radius.full, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: radius.full },
 });

@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -14,8 +13,8 @@ export interface HeroCardProps {
 }
 
 /**
- * The single highlighted card on a screen (e.g. the latest Meralco load). A soft blue-to-teal
- * gradient adds life without loud colour; all text on it uses `colors.onHero` (white, ≥4.5:1).
+ * The one solid accent panel on a screen (e.g. the latest Meralco load). A single deep blue,
+ * no gradient or ornament; text on it uses `onHero` / `onHeroMuted`.
  */
 export function HeroCard({
   children,
@@ -26,26 +25,12 @@ export function HeroCard({
   testID,
 }: HeroCardProps) {
   const colors = useColors();
-
-  const body = (
-    <LinearGradient
-      colors={colors.heroGradient}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.gradient}>
-      {/* Two faint circles give the card some depth without adding noise. */}
-      <View pointerEvents="none" style={[styles.orb, styles.orbLarge]} />
-      <View pointerEvents="none" style={[styles.orb, styles.orbSmall]} />
-      {children}
-    </LinearGradient>
-  );
-
-  const outer = [styles.card, { boxShadow: shadows.hero }, style];
+  const base = [styles.card, { backgroundColor: colors.hero }, style];
 
   if (!onPress) {
     return (
-      <View testID={testID} style={outer}>
-        {body}
+      <View testID={testID} style={base}>
+        {children}
       </View>
     );
   }
@@ -56,26 +41,18 @@ export function HeroCard({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
-      style={({ pressed }) => [outer, pressed ? styles.pressed : null]}>
-      {body}
+      style={({ pressed }) => [base, pressed ? styles.pressed : null]}>
+      {children}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.xl, borderCurve: 'continuous' },
-  gradient: {
-    borderRadius: radius.xl,
+  card: {
+    borderRadius: radius.lg,
     borderCurve: 'continuous',
     padding: spacing.lg - 4,
-    overflow: 'hidden',
+    boxShadow: shadows.hero,
   },
-  orb: {
-    position: 'absolute',
-    borderRadius: radius.full,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-  },
-  orbLarge: { width: 220, height: 220, top: -90, right: -70 },
-  orbSmall: { width: 120, height: 120, bottom: -60, left: -30 },
-  pressed: { opacity: 0.94, transform: [{ scale: 0.99 }] },
+  pressed: { opacity: 0.92, transform: [{ scale: 0.99 }] },
 });

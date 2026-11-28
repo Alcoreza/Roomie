@@ -29,8 +29,7 @@ export function RegisterScreen() {
   return (
     <Screen testID="register-screen">
       <AppText variant="body" tone="secondary">
-        We only ask for a name your roommates will recognise and an email. No phone number, school
-        or address.
+        Just a name and an email. Nothing else.
       </AppText>
       <DemoBanner message="Demo mode: this account only exists on this phone until the app restarts. Your password is not stored." />
       <Card>

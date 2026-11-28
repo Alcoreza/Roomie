@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Rumi } from '@/components/brand/rumi';
-import { DemoBanner } from '@/components/feedback';
 import {
   AppText,
   Avatar,
@@ -43,7 +42,7 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
   const memberCount = directory?.active.length ?? 0;
 
   return (
-    <Screen edgeTop backdrop testID="settings-screen">
+    <Screen edgeTop testID="settings-screen">
       <AppText variant="display" accessibilityRole="header">
         Settings
       </AppText>
@@ -94,7 +93,6 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
         />
         <ListRow
           title="Invite roommates"
-          subtitle="Share the join code"
           leading={<Icon name="invite" size={22} color={colors.textSecondary} />}
           onPress={() => router.push('/invites')}
           divider
@@ -102,7 +100,6 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
         />
         <ListRow
           title="Switch room"
-          subtitle="Open another room, create one or join with a code"
           leading={<Icon name="swap" size={22} color={colors.textSecondary} />}
           onPress={() => selectRoom(null)}
           divider
@@ -166,14 +163,12 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
               </View>
               <ListRow
                 title="Mascot playground"
-                subtitle="See Rumi in every state"
                 leading={<Icon name="sparkles" size={22} color={colors.textSecondary} />}
                 onPress={() => router.push('/rumi-playground')}
                 testID="settings-rumi-playground"
               />
               <ListRow
                 title="Reset demo data"
-                subtitle="Restore the sample room, expenses and payments"
                 leading={<Icon name="refresh" size={22} color={colors.textSecondary} />}
                 showChevron={false}
                 onPress={() => {
@@ -189,7 +184,6 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
         </>
       ) : null}
 
-      <DemoBanner />
       <AppText variant="footnote" tone="muted" align="center">
         {`MyRoomie ${Constants.expoConfig?.version ?? ''}`}
       </AppText>

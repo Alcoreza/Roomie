@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 
 import { ErrorState, LoadingSkeleton } from '@/components/feedback';
-import { AppText, Avatar, Button, Card, ListRow, Screen, StatusPill } from '@/components/ui';
+import { Avatar, Button, Card, ListRow, Screen, StatusPill } from '@/components/ui';
 import { summarizeForMember } from '@/domain/calculateBalances';
 import { formatPHP } from '@/domain/money';
 import type { ID } from '@/domain/models';
@@ -61,10 +61,6 @@ export function MembersScreen({ roomId }: { roomId: ID }) {
           );
         })}
       </Card>
-      <AppText variant="footnote" tone="muted">
-        Removing members and leaving a room are coming next. When someone leaves, their past
-        expenses and shares stay exactly as they were.
-      </AppText>
       {canManageInvites(directory.current) ? (
         <Button title="Invite roommates" icon="invite" onPress={() => router.push('/invites')} />
       ) : null}
