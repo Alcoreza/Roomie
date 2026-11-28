@@ -26,7 +26,6 @@ import {
 import { summarizeCategories } from '@/domain/insights';
 import { CATEGORY_SHORT_LABELS } from '@/domain/labels';
 import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory, type ID } from '@/domain/models';
-import { formatPHP } from '@/domain/money';
 import { spacing } from '@/theme';
 
 import { useExpenses } from '../expenses/hooks';
@@ -152,10 +151,6 @@ export function ActivityScreen({ roomId }: { roomId: ID }) {
   const visible = daySelected
     ? monthEntries.filter((e) => dayKey(new Date(e.at)) === selectedDay)
     : monthEntries;
-  const visibleTotal = visible.reduce((sum, entry) => {
-    const status = entry.kind === 'expense' ? entry.expense.status : entry.settlement.status;
-    return status === 'active' ? sum + entry.amountCentavos : sum;
-  }, 0);
   const monthDate = new Date(cursor.year, cursor.month, 1);
   const monthName = monthTitle.format(monthDate);
   const listTitle = daySelected
@@ -258,11 +253,6 @@ export function ActivityScreen({ roomId }: { roomId: ID }) {
             {listTitle}
           </AppText>
         </Animated.View>
-        {visible.length > 0 ? (
-          <AppText variant="subhead" tone="secondary" numeric>
-            {formatPHP(visibleTotal)}
-          </AppText>
-        ) : null}
       </View>
 
       {loading ? (

@@ -19,12 +19,7 @@ interface DayGroup {
   key: string;
   day: number;
   weekday: string;
-  total: number;
   entries: CalendarEntry[];
-}
-
-function isActive(entry: CalendarEntry) {
-  return (entry.kind === 'expense' ? entry.expense.status : entry.settlement.status) === 'active';
 }
 
 /** Entries (already newest first) grouped under one badge per day. */
@@ -39,13 +34,11 @@ function groupByDay(entries: readonly CalendarEntry[]): DayGroup[] {
         key,
         day: date.getDate(),
         weekday: WEEKDAY_SHORT[date.getDay()]!,
-        total: 0,
         entries: [],
       };
       groups.push(group);
     }
     group.entries.push(entry);
-    if (isActive(entry)) group.total += entry.amountCentavos;
   }
   return groups;
 }
@@ -93,12 +86,6 @@ export function EntryList({
                   {group.day}
                 </AppText>
               </View>
-              <AppText variant="subhead" tone="secondary" style={styles.flex}>
-                {`${group.entries.length} ${group.entries.length === 1 ? 'record' : 'records'}`}
-              </AppText>
-              <AppText variant="subhead" tone="secondary" numeric>
-                {formatPHP(group.total)}
-              </AppText>
             </View>
           ) : null}
           <Card padded={false}>

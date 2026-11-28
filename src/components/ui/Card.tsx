@@ -36,7 +36,8 @@ export function Card({
 
   const base: StyleProp<ViewStyle> = [
     styles.card,
-    padded ? styles.padded : null,
+    // Unpadded cards hold full-width rows; clip them so the corners stay round.
+    padded ? styles.padded : styles.clipped,
     {
       backgroundColor,
       // Light mode floats cards on a soft warm shadow; dark mode uses a faint outline instead.
@@ -74,5 +75,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   padded: { padding: spacing.md + 2 },
+  clipped: { overflow: 'hidden' },
   pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
 });
