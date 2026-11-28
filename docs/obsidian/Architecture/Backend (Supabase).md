@@ -6,7 +6,8 @@ updated: 2026-11-28
 # Backend (Supabase)
 
 Schema: the ordered SQL files under `supabase/migrations/`. The initial schema is followed by
-foreign-key indexes and trigger protection that prevents privileged deletion of ledger history.
+foreign-key indexes, trigger protection that prevents privileged deletion of ledger history,
+and `expenses.description` (required for the "other" category, 2–60 characters).
 Tests: `supabase/tests/database.test.mjs` (`npm run test:db`, in-memory Postgres, no Docker).
 Hosted: linked with `npx supabase link`; apply new migrations with `npm run db:push`.
 The Supabase advisor warns that signed-in users can run the 10 `SECURITY DEFINER` RPCs. That

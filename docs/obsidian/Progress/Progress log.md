@@ -4,6 +4,15 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-28: Required description for "Other" expenses
+
+- Checked the live project read-only: the three earlier migrations are applied and match the
+  local files; RLS is on for every table.
+- New migration `20261128142320_other_expense_description.sql`, plus database, schema and
+  mock tests (27 database tests, 86 app tests pass). **Not pushed to the live project yet**:
+  waiting for the person's OK. Until it is pushed, "Other" expenses fail in Supabase mode;
+  the other categories keep working.
+
 ## 2026-11-28: Hosted Auth development setting
 
 - Confirmed the linked Roomie Supabase project is `ACTIVE_HEALTHY`; all three migrations are

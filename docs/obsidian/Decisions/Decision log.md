@@ -6,6 +6,15 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: "Other" expenses need a description
+
+- Requested by the person. `expenses.description` is required (2–60 characters) when the
+  category is "other" and always empty for the other categories. Enforced by a check
+  constraint and by `create_expense`, mirrored in the Zod form schema and the mock backend.
+- The description is shown as the expense's title in history and on the detail screen.
+- `create_expense` takes it as a new last parameter with a default, so older calls still work
+  for every category except "other".
+
 ## 2026-11-28: Supabase backend, writes only through RPC functions
 
 - Requested by the person: Supabase, set up securely because the app will be public.

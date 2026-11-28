@@ -322,6 +322,52 @@ await test('no split stores one share for the payer, so nobody owes anything', a
   assert.equal(w.meralco_billing, null);
 });
 
+await test('"other" expenses need a description, and only they keep one', async () => {
+  // Only the payer is in the split, so these expenses leave the balances unchanged.
+  const other = (cat, description) =>
+    asA(`select * from public.create_expense($1,$2,$3,null,'equal',150,now(),$4,null,null,$5,$6)`, [
+      room.id,
+      members.A,
+      cat,
+      [members.A],
+      randomUUID(),
+      description,
+    ]);
+  const v = (match) => ({ hint: 'validation', match });
+  await fails(other('other', null), v(/Describe what/));
+  await fails(other('other', '   '), v(/Describe what/));
+  await fails(other('other', 'x'), v(/at least 2/));
+  await fails(other('other', 'd'.repeat(61)), v(/60 characters/));
+  // Calls written before the description existed still fail for "other" (default null).
+  await fails(
+    asA(`select public.create_expense($1,$2,'other',null,'equal',150,now(),$3,null,null,$4)`, [
+      room.id,
+      members.A,
+      [members.A],
+      randomUUID(),
+    ]),
+    v(/Describe what/),
+  );
+  const [e] = await other('other', '  Dish \n soap  ');
+  assert.equal(e.description, 'Dish soap');
+  // A description sent with any other category is dropped.
+  const [g] = await other('groceries', 'Rice');
+  assert.equal(g.description, null);
+  // The ledger stays read-only: a description can't be changed afterwards.
+  await fails(asA(`update public.expenses set description = 'Changed' where id = $1`, [e.id]), {
+    match: /permission denied/,
+  });
+  await fails(
+    anon(`select public.create_expense($1,$2,'other',null,'equal',150,now(),$3,null,null,$4,'x')`, [
+      room.id,
+      members.A,
+      [members.A],
+      randomUUID(),
+    ]),
+    { match: /permission denied/ },
+  );
+});
+
 await test('balances are netted per pair', async () => {
   // Meralco: B and D owe A 33.33 each. Water: B owes A 2.50. Internet: B owes A 1.00.
   assert.deepEqual(await balances(), { 'B>A': 3683, 'D>A': 3333 });
@@ -418,7 +464,7 @@ await test('expense shares must add up to the amount (checked at commit)', async
       await tx.query(
         `insert into public.expenses (room_id, payer_member_id, category, split_mode,
            amount_centavos, paid_at, created_by_member_id, idempotency_key)
-         values ($1, $2, 'other', 'equal', 100, now(), $2, gen_random_uuid())`,
+         values ($1, $2, 'water', 'equal', 100, now(), $2, gen_random_uuid())`,
         [room.id, members.A],
       );
     }),

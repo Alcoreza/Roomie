@@ -14,7 +14,7 @@ import {
   StatusPill,
   SummaryRow,
 } from '@/components/ui';
-import { CATEGORY_LABELS, describeSharing } from '@/domain/labels';
+import { CATEGORY_LABELS, describeSharing, expenseTitle } from '@/domain/labels';
 import { formatPHP } from '@/domain/money';
 import type { ID } from '@/domain/models';
 import { canVoidRecord } from '@/domain/permissions';
@@ -71,7 +71,7 @@ export function ExpenseDetailScreen({ roomId, expenseId }: { roomId: ID; expense
           <CategoryIcon category={e.category} size={48} />
           <View style={styles.flex}>
             <AppText variant="subhead" tone="secondary">
-              {CATEGORY_LABELS[e.category]}
+              {expenseTitle(e)}
             </AppText>
             <AppText
               variant="display"
@@ -93,6 +93,9 @@ export function ExpenseDetailScreen({ roomId, expenseId }: { roomId: ID; expense
           </View>
         ) : null}
         <View style={styles.summary}>
+          {e.description ? (
+            <SummaryRow label="Category" value={CATEGORY_LABELS[e.category]} />
+          ) : null}
           <SummaryRow label="Paid by" value={payerName} />
           {e.category === 'meralco' || e.splitMode === 'none' ? (
             <SummaryRow label="Type" value={describeSharing(e)} />
@@ -183,7 +186,7 @@ export function ExpenseDetailScreen({ roomId, expenseId }: { roomId: ID; expense
       <ConfirmDialog
         visible={confirmVoid}
         title="Void this expense?"
-        message={`${formatPHP(e.amountCentavos)} ${CATEGORY_LABELS[e.category]} paid by ${payerObject}. It will stop counting toward balances, but it stays in the history as voided.`}
+        message={`${formatPHP(e.amountCentavos)} ${expenseTitle(e)} paid by ${payerObject}. It will stop counting toward balances, but it stays in the history as voided.`}
         confirmLabel="Void expense"
         destructive
         loading={voidExpense.isPending}

@@ -62,6 +62,7 @@ describe('mappers', () => {
       amount_centavos: 10000,
       currency: 'PHP',
       paid_at: '2026-11-28 10:00:00+00',
+      description: null,
       note: null,
       external_reference: null,
       status: 'active',
@@ -73,6 +74,7 @@ describe('mappers', () => {
     });
     expect(expense.paidAt).toBe('2026-11-28T10:00:00.000Z');
     expect(expense.note).toBeUndefined();
+    expect(expense.description).toBeUndefined();
     expect(expense.shares).toEqual([{ memberId: 'm1', amountCentavos: 10000 }]);
   });
 

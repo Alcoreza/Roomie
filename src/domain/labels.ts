@@ -16,6 +16,11 @@ export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   other: 'Other',
 };
 
+/** Title for an expense: the description of an "other" expense, else the category name. */
+export function expenseTitle(expense: Pick<Expense, 'category' | 'description'>): string {
+  return (expense.category === 'other' && expense.description) || CATEGORY_LABELS[expense.category];
+}
+
 export const BILLING_LABELS: Record<MeralcoBilling, string> = {
   prepaid: 'Prepaid',
   postpaid: 'Postpaid',

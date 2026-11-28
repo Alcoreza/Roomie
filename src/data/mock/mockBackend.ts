@@ -373,6 +373,31 @@ export function createMockBackend(options: MockBackendOptions = {}): {
           validateAmount(input.amountCentavos);
           validatePaidAt(input.paidAt);
           requireActiveMember(input.roomId, input.payerMemberId, 'The payer');
+          // Same cleanup and limits as create_expense in the database.
+          const description =
+            input.category === 'other'
+              ? input.description
+                  ?.replace(/\p{Cc}/gu, ' ')
+                  .replace(/\s+/g, ' ')
+                  .trim() || undefined
+              : undefined;
+          if (input.category === 'other') {
+            if (!description) {
+              throw new RepositoryError('validation', 'Describe what this expense was for.');
+            }
+            if (description.length < 2) {
+              throw new RepositoryError(
+                'validation',
+                'Use at least 2 characters for the description.',
+              );
+            }
+            if (description.length > 60) {
+              throw new RepositoryError(
+                'validation',
+                'Description must be 60 characters or fewer.',
+              );
+            }
+          }
           if (input.category === 'meralco' && !input.meralcoBilling) {
             throw new RepositoryError('validation', 'Choose prepaid or postpaid.');
           }
@@ -406,6 +431,7 @@ export function createMockBackend(options: MockBackendOptions = {}): {
             amountCentavos: input.amountCentavos,
             currency: 'PHP',
             paidAt: input.paidAt,
+            description,
             note: input.note?.trim().slice(0, 200) || undefined,
             externalReference: input.externalReference?.trim().slice(0, 64) || undefined,
             status: 'active',

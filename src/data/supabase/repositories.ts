@@ -317,6 +317,9 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
               p_note: input.note ?? null,
               p_external_reference: input.externalReference ?? null,
               p_idempotency_key: input.idempotencyKey,
+              // Sent only for "other", so the other categories keep working against a
+              // database that does not have the description migration yet.
+              ...(input.category === 'other' ? { p_description: input.description ?? null } : {}),
             }),
           ) as ExpenseRow;
           // Read it back with its shares.

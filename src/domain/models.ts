@@ -81,6 +81,8 @@ export interface Expense {
   amountCentavos: MoneyCentavos;
   currency: 'PHP';
   paidAt: ISODateTime;
+  /** What it was for. Required for "other" expenses and absent for every other category. */
+  description?: string;
   note?: string;
   externalReference?: string;
   status: RecordStatus;
@@ -157,6 +159,8 @@ export interface CreateExpenseInput {
   paidAt: ISODateTime;
   /** Ignored when `splitMode` is `none` (the payer is the only share). */
   participantMemberIds: ID[];
+  /** Required when `category` is `other`; ignored otherwise. */
+  description?: string;
   note?: string;
   externalReference?: string;
   /** The member recording the expense (the signed-in user). */

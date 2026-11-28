@@ -20,6 +20,8 @@ export const LIMITS = {
   passwordMin: 8,
   passwordMax: 128,
   joinCodeLength: 6,
+  descriptionMin: 2,
+  descriptionMax: 60,
   noteMax: 200,
   referenceMax: 64,
 } as const;
@@ -146,10 +148,26 @@ export const expenseFormSchema = z
         message: "The payment time can't be in the future.",
       }),
     participantMemberIds: z.array(z.string()),
+    description: optionalText(LIMITS.descriptionMax, 'Description').optional(),
     note: optionalText(LIMITS.noteMax, 'Note'),
     externalReference: optionalText(LIMITS.referenceMax, 'Reference'),
   })
   .superRefine((value, ctx) => {
+    if (value.category === 'other') {
+      if (!value.description) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['description'],
+          message: 'Describe what this expense was for.',
+        });
+      } else if (value.description.length < LIMITS.descriptionMin) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['description'],
+          message: `Use at least ${LIMITS.descriptionMin} characters.`,
+        });
+      }
+    }
     if (value.category === 'meralco' && !value.meralcoBilling) {
       ctx.addIssue({
         code: 'custom',
@@ -188,6 +206,7 @@ export const expenseFormSchema = z
     participantMemberIds:
       value.splitMode === 'none' ? [value.payerMemberId] : value.participantMemberIds,
     meralcoBilling: value.category === 'meralco' ? value.meralcoBilling : undefined,
+    description: value.category === 'other' ? value.description : undefined,
   }));
 
 export const settlementFormSchema = z

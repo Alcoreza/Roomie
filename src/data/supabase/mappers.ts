@@ -49,6 +49,7 @@ export interface ExpenseRow {
   amount_centavos: number;
   currency: 'PHP';
   paid_at: string;
+  description: string | null;
   note: string | null;
   external_reference: string | null;
   status: RecordStatus;
@@ -102,7 +103,7 @@ export interface BalanceRow {
 }
 
 export const EXPENSE_COLUMNS =
-  'id, room_id, payer_member_id, category, meralco_billing, split_mode, amount_centavos, currency, paid_at, note, external_reference, status, created_by_member_id, created_at, voided_at, voided_by_member_id, expense_shares!expense_shares_expense_fkey(member_id, amount_centavos)';
+  'id, room_id, payer_member_id, category, meralco_billing, split_mode, amount_centavos, currency, paid_at, description, note, external_reference, status, created_by_member_id, created_at, voided_at, voided_by_member_id, expense_shares!expense_shares_expense_fkey(member_id, amount_centavos)';
 export const SETTLEMENT_COLUMNS =
   'id, room_id, from_member_id, to_member_id, amount_centavos, method, paid_at, note, status, created_by_member_id, created_at, voided_at, voided_by_member_id';
 export const MEMBER_COLUMNS = 'id, room_id, user_id, display_name, role, status, joined_at';
@@ -148,6 +149,7 @@ export function toExpense(row: ExpenseRow): Expense {
     amountCentavos: Number(row.amount_centavos),
     currency: 'PHP',
     paidAt: iso(row.paid_at),
+    description: row.description ?? undefined,
     note: row.note ?? undefined,
     externalReference: row.external_reference ?? undefined,
     status: row.status,
