@@ -4,6 +4,28 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-28: Backend adapter and live-access hardening
+
+- Supabase logout now uses local scope, so signing out clears the current device without
+  unexpectedly revoking every other device session.
+- Offline session restoration now uses cleaned, display-only fields from the saved session
+  instead of making a second failing profile request and returning signed-out state.
+- Pinned `@supabase/supabase-js` to 2.119.2. Added two adapter tests (82 app tests total).
+- Added a read-only live smoke test proving the publishable/anonymous key cannot read rooms or
+  call `create_room`; it passes against the linked production project.
+- Hosted security/performance advisors report no errors. Expected warnings remain for the ten
+  authenticated RPC endpoints; unused-index notices are expected on the new, nearly empty
+  project. The ledger-delete migration was subsequently applied and verified in production.
+
+## 2026-11-28: Ledger delete protection
+
+- Added a follow-up migration so expenses, settlements, expense shares and activity events
+  cannot be deleted, even by a privileged database session. API roles already had no delete
+  grants; this completes the documented append-only invariant as defense in depth.
+- Extended the database security test to cover all four delete attempts. All 26 database tests
+  pass locally. The migration was applied to the hosted project and confirmed in its migration
+  history; the post-deployment advisor and live anonymous-access checks pass.
+
 ## 2026-11-28: App connected to Supabase
 
 - `src/data/supabase` implements every repository contract on Supabase; `.env.local` points

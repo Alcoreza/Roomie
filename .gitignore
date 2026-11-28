@@ -51,3 +51,7 @@ example
 docs/obsidian/.obsidian/workspace*.json
 docs/obsidian/.obsidian/cache
 docs/obsidian/.trash/
+# @generated expo skills start
+.agents/skills/expo-sqlite
+.claude/skills/expo-sqlite
+# @generated expo skills end

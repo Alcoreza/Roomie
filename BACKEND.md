@@ -80,8 +80,9 @@ Boundaries (ESLint enforces part of this):
    log and helper functions. `authenticated` has `USAGE` on it only so RLS can call
    `private.my_room_ids()`; every other private function has `EXECUTE` revoked.
 7. **Ledger is append-only.** Triggers allow only active → voided on `expenses` and
-   `settlements`; `expense_shares` and `activity_events` can never be updated. A deferred
-   constraint trigger checks that shares add up to the expense amount and include the payer.
+   `settlements`; ledger rows cannot be deleted, and `expense_shares` and `activity_events`
+   cannot be updated. A deferred constraint trigger checks that shares add up to the expense
+   amount and include the payer.
 8. **Composite foreign keys** `(room_id, member_id)` make it impossible for a record to point
    at a member of another room.
 9. **Non-members get `not_found`, not `forbidden`**, so room IDs can't be probed.
@@ -105,6 +106,8 @@ Migrations (apply in order):
 
 - `supabase/migrations/20261128103539_initial_schema.sql`: everything below.
 - `supabase/migrations/20261128105348_add_foreign_key_indexes.sql`: covering FK indexes.
+- `supabase/migrations/20261128112123_enforce_ledger_delete_protection.sql`: prevents even a
+  privileged database session from deleting append-only ledger history.
 
 ### Tables
 
@@ -209,9 +212,12 @@ options: { data: { display_name } } })`.
    whether or not the email was already registered (no account enumeration).
 4. Sign in → `signInWithPassword` → load profile → `User { id, displayName, email }`.
 5. At launch `SessionProvider` calls `auth.restoreSession()`: saved session → `getUser()`
-   check with the server (revoked → local sign-out; offline → stay signed in). The splash
-   stays up meanwhile. `onSessionEnded` signs the app out when Supabase emits `SIGNED_OUT`.
-6. Password rules: min 8, at least one letter and one digit (Zod in `src/domain/schemas.ts`
+   check with the server (revoked → local sign-out; offline → use only the saved display-only
+   session fields and stay signed in). The splash stays up meanwhile. `onSessionEnded` signs
+   the app out when Supabase emits `SIGNED_OUT`.
+6. Sign-out uses Supabase's `local` scope: it clears this device first and does not
+   unexpectedly revoke sessions on every other device.
+7. Password rules: min 8, at least one letter and one digit (Zod in `src/domain/schemas.ts`
    and the Auth setting must match).
 
 ### Create and join a room
@@ -321,6 +327,7 @@ authenticated`, then `grant select ... to authenticated` only if members should 
 
 ```bash
 npm run test:db                 # database security tests (no Docker)
+npm run test:db:live-anon       # read-only live check: public key cannot read or write
 npm run check                   # typecheck + lint + Prettier + Jest + database tests
 npm run db:new -- <name>        # new migration file
 npx supabase migration list --remote

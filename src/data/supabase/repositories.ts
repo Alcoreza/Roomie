@@ -51,6 +51,27 @@ function joinStatusError(status: Exclude<JoinStatus, 'ok'>): RepositoryError {
   }
 }
 
+/**
+ * Builds the minimal user needed while offline. Auth metadata is user-controlled, so it is
+ * cleaned and used for display only; all authorization continues to happen on the server.
+ */
+function userFromSavedSession(authUser: AuthUser): User {
+  const clean = (value: unknown): string =>
+    typeof value === 'string'
+      ? value
+          .replace(/[\u0000-\u001f\u007f]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 40)
+      : '';
+  const metadataName = clean(authUser.user_metadata?.display_name);
+  const email = authUser.email ?? '';
+  const emailName = clean(email.split('@')[0]);
+  const displayName =
+    metadataName.length >= 2 ? metadataName : emailName.length >= 2 ? emailName : 'Roommate';
+  return { id: authUser.id, displayName, email };
+}
+
 /** Wraps a call so every failure, including thrown fetch errors, is a RepositoryError. */
 async function run<T>(work: () => Promise<T>): Promise<T> {
   try {
@@ -125,8 +146,9 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         }),
       signOut: () =>
         run(async () => {
-          const { error } = await client.auth.signOut();
-          // Even if the server can't be reached, the local session is removed.
+          // Local scope clears this device first and only then attempts best-effort server
+          // revocation. It also avoids unexpectedly signing the person out on every device.
+          const { error } = await client.auth.signOut({ scope: 'local' });
           if (error && toRepositoryError(error).code !== 'network') throw error;
         }),
       restoreSession: () =>
@@ -137,8 +159,9 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           const { data: fresh, error } = await client.auth.getUser();
           if (error) {
             if (toRepositoryError(error).code === 'network') {
-              // Offline: keep the person signed in; the server still checks every request.
-              return loadUser(data.session.user).catch(() => null);
+              // Offline: use only saved, display-only session fields. The server will still
+              // validate the token and enforce RLS whenever a request can reach it.
+              return userFromSavedSession(data.session.user);
             }
             await client.auth.signOut({ scope: 'local' });
             return null;

@@ -392,6 +392,24 @@ await test('the ledger is append-only, even for the database owner', async () =>
   await fails(db.query(`update public.activity_events set type = 'room_created'`), {
     match: /can't be changed/,
   });
+  await fails(db.query(`delete from public.expenses where id = $1`, [e1.id]), {
+    match: /can't be changed/,
+  });
+  await fails(
+    db.query(`delete from public.settlements where id = (
+      select id from public.settlements order by created_at limit 1
+    )`),
+    { match: /can't be changed/ },
+  );
+  await fails(db.query(`delete from public.expense_shares where expense_id = $1`, [e1.id]), {
+    match: /can't be changed/,
+  });
+  await fails(
+    db.query(`delete from public.activity_events where id = (
+      select id from public.activity_events order by created_at limit 1
+    )`),
+    { match: /can't be changed/ },
+  );
 });
 
 await test('expense shares must add up to the amount (checked at commit)', async () => {
