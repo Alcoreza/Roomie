@@ -1,9 +1,12 @@
-import { Host, Picker } from '@expo/ui';
-import { StyleSheet, View } from 'react-native';
+import { BottomSheet, Host, RNHostView } from '@expo/ui';
+import * as Haptics from 'expo-haptics';
+import { useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { radius, spacing, useColors } from '@/theme';
+import { fonts, radius, spacing, touchTarget, useColors } from '@/theme';
 
 import { AppText } from './AppText';
+import { Icon } from './Icon';
 
 export interface SelectOption<T extends string> {
   value: T;
@@ -11,6 +14,7 @@ export interface SelectOption<T extends string> {
 }
 
 export interface SelectFieldProps<T extends string> {
+  /** Names the choice; shown as the sheet title and read by screen readers. */
   label: string;
   value: T;
   options: readonly SelectOption<T>[];
@@ -20,8 +24,8 @@ export interface SelectFieldProps<T extends string> {
 }
 
 /**
- * A labelled dropdown. Uses the native menu picker from @expo/ui (SwiftUI on iOS, Compose on
- * Android, a <select> on web), so it behaves like every other dropdown on the device.
+ * A compact dropdown: a flat filled button showing the current choice on one line, which opens
+ * a native bottom sheet (@expo/ui) listing the options. No outlines, so a row of them stays calm.
  */
 export function SelectField<T extends string>({
   label,
@@ -32,46 +36,131 @@ export function SelectField<T extends string>({
   testID,
 }: SelectFieldProps<T>) {
   const colors = useColors();
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.value === value)?.label ?? '';
+  const active = options[0]?.value !== value;
+
+  const choose = (next: T) => {
+    if (Platform.OS === 'ios') void Haptics.selectionAsync();
+    setOpen(false);
+    if (next !== value) onChange(next);
+  };
+
   return (
-    <View style={[styles.field, disabled ? styles.disabled : null]} testID={testID}>
-      <AppText variant="caption" tone="secondary" numberOfLines={1}>
-        {label}
-      </AppText>
-      <View
-        style={[styles.control, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        {/* The app is light-only, so the native control is pinned to light too. */}
-        <Host
-          matchContents={{ vertical: true }}
-          colorScheme="light"
-          seedColor={colors.primary}
-          style={styles.host}>
-          <Picker
-            selectedValue={value}
-            onValueChange={(next) => onChange(next as T)}
-            appearance="menu"
-            enabled={!disabled}
-            accessibilityLabel={label}
-            testID={testID ? `${testID}-picker` : undefined}>
-            {options.map((option) => (
-              <Picker.Item key={option.value} label={option.label} value={option.value} />
-            ))}
-          </Picker>
-        </Host>
-      </View>
+    <View style={styles.field}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${current}`}
+        accessibilityHint="Opens the list of choices"
+        accessibilityState={{ disabled: !!disabled, expanded: open }}
+        disabled={disabled}
+        onPress={() => setOpen(true)}
+        testID={testID}
+        style={({ pressed }) => [
+          styles.trigger,
+          { backgroundColor: active ? colors.primarySoft : colors.fill },
+          pressed ? styles.pressed : null,
+          disabled ? styles.disabled : null,
+        ]}>
+        <View style={styles.text}>
+          <AppText variant="caption" tone="muted" numberOfLines={1}>
+            {label}
+          </AppText>
+          <AppText
+            variant="subhead"
+            numberOfLines={1}
+            style={{
+              color: active ? colors.onPrimarySoft : colors.text,
+              fontFamily: fonts.bodyBold,
+            }}>
+            {current}
+          </AppText>
+        </View>
+        <Icon
+          name="chevronDown"
+          size={14}
+          color={active ? colors.onPrimarySoft : colors.textSecondary}
+        />
+      </Pressable>
+
+      <Host style={styles.sheetHost}>
+        <BottomSheet
+          isPresented={open}
+          onDismiss={() => setOpen(false)}
+          containerColor={colors.surface}
+          testID={testID ? `${testID}-sheet` : undefined}>
+          <RNHostView matchContents={{ vertical: true }}>
+            <View style={styles.sheet}>
+              <AppText variant="headline" accessibilityRole="header" style={styles.sheetTitle}>
+                {label}
+              </AppText>
+              {options.map((option) => {
+                const selected = option.value === value;
+                return (
+                  <Pressable
+                    key={option.value}
+                    accessibilityRole="radio"
+                    accessibilityLabel={option.label}
+                    accessibilityState={{ checked: selected }}
+                    onPress={() => choose(option.value)}
+                    testID={testID ? `${testID}-option-${option.value}` : undefined}
+                    style={({ pressed }) => [
+                      styles.option,
+                      {
+                        backgroundColor: selected
+                          ? colors.primarySoft
+                          : pressed
+                            ? colors.surfaceMuted
+                            : 'transparent',
+                      },
+                    ]}>
+                    <AppText
+                      variant="body"
+                      style={{
+                        flex: 1,
+                        color: selected ? colors.onPrimarySoft : colors.text,
+                        fontFamily: selected ? fonts.bodyBold : fonts.body,
+                      }}>
+                      {option.label}
+                    </AppText>
+                    {selected ? <Icon name="check" size={18} color={colors.onPrimarySoft} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </RNHostView>
+        </BottomSheet>
+      </Host>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { flex: 1, minWidth: 0, gap: spacing.xxs },
-  control: {
-    minHeight: 44,
-    justifyContent: 'center',
-    borderWidth: 1,
+  field: { flex: 1, minWidth: 0 },
+  trigger: {
+    minHeight: touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xxs,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.xs + 2,
+    paddingVertical: spacing.xxs + 2,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
+  },
+  text: { flex: 1, minWidth: 0 },
+  pressed: { opacity: 0.75 },
+  disabled: { opacity: 0.45 },
+  // The sheet presents itself; its host takes no space in the row.
+  sheetHost: { position: 'absolute', width: 0, height: 0 },
+  sheet: { width: '100%', paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: 2 },
+  sheetTitle: { paddingVertical: spacing.sm, paddingHorizontal: spacing.xs },
+  option: {
+    minHeight: touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.sm,
     borderRadius: radius.sm,
     borderCurve: 'continuous',
-    overflow: 'hidden',
   },
-  host: { width: '100%' },
-  disabled: { opacity: 0.5 },
 });

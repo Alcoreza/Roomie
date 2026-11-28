@@ -6,6 +6,19 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: Flat dropdown filters, livelier History and Calendar
+
+- Requested by the person: filter text was truncated and wrapped, and outlined controls looked
+  like slop. `SelectField` is now a flat filled button (label + value on one line, chevron, no
+  border) that opens an @expo/ui `BottomSheet` with the options. Short labels everywhere.
+- History: the accent panel shows this month's spend, your share and a category breakdown bar
+  with labelled amounts. Filters: Category and Paid by.
+- Calendar: month navigation and month totals (spent, paid back, busiest day) sit in the accent
+  panel; days are tinted in three steps by how much was recorded (with a Less/More key); the
+  month list is grouped under day badges.
+- Guidance used: impeccable (colorize, delight, layout, craft floor), ui-ux-pro-max (expense
+  splitter: flat, block-based, category colour), expo-ui (BottomSheet), expo-animation.
+
 ## 2026-11-28: Home overview, Meralco page and room calendar
 
 - Requested by the person. Home's accent panel is now a room overview (what you owe or are

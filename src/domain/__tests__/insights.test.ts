@@ -1,4 +1,4 @@
-import { summarizeMeralco, summarizeMonth } from '../insights';
+import { summarizeCategories, summarizeMeralco, summarizeMonth } from '../insights';
 import type { Expense } from '../models';
 import { splitExpenseEqually } from '../splitExpense';
 
@@ -72,5 +72,25 @@ describe('summarizeMeralco', () => {
     expect(summarizeMeralco([expense('a', now.toISOString(), 100)], now).averageDaysBetween).toBe(
       null,
     );
+  });
+});
+
+describe('summarizeCategories', () => {
+  it('totals this month by category, largest first, without voided records', () => {
+    const now = new Date(2026, 10, 20);
+    const rows = summarizeCategories(
+      [
+        expense('a', new Date(2026, 10, 2).toISOString(), 40000),
+        expense('b', new Date(2026, 10, 5).toISOString(), 10000, { category: 'water' }),
+        expense('c', new Date(2026, 10, 6).toISOString(), 5000, { category: 'water' }),
+        expense('d', new Date(2026, 10, 8).toISOString(), 90000, { status: 'voided' }),
+        expense('e', new Date(2026, 9, 8).toISOString(), 90000, { category: 'rent' }),
+      ],
+      now,
+    );
+    expect(rows).toEqual([
+      { category: 'meralco', totalCentavos: 40000, count: 1 },
+      { category: 'water', totalCentavos: 15000, count: 2 },
+    ]);
   });
 });

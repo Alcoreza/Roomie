@@ -21,6 +21,16 @@ export function expenseTitle(expense: Pick<Expense, 'category' | 'description'>)
   return (expense.category === 'other' && expense.description) || CATEGORY_LABELS[expense.category];
 }
 
+/** One-word names for tight spots such as filter buttons. */
+export const CATEGORY_SHORT_LABELS: Record<ExpenseCategory, string> = {
+  meralco: 'Meralco',
+  water: 'Water',
+  internet: 'Internet',
+  groceries: 'Groceries',
+  rent: 'Rent',
+  other: 'Other',
+};
+
 export const BILLING_LABELS: Record<MeralcoBilling, string> = {
   prepaid: 'Prepaid',
   postpaid: 'Postpaid',

@@ -10,7 +10,7 @@ import {
   Button,
   Card,
   Icon,
-  IconButton,
+  HeroCard,
   Screen,
   SelectField,
   type SelectOption,
@@ -27,7 +27,7 @@ import {
   type CalendarFilters,
   type CalendarKindFilter,
 } from '@/domain/calendar';
-import { CATEGORY_LABELS, METHOD_LABELS } from '@/domain/labels';
+import { CATEGORY_SHORT_LABELS, METHOD_LABELS } from '@/domain/labels';
 import {
   EXPENSE_CATEGORIES,
   type ExpenseCategory,
@@ -44,14 +44,14 @@ import { useMemberDirectory, type MemberDirectory } from '../rooms/hooks';
 import { useSettlements } from '../settlements/hooks';
 
 const KIND_FILTERS: SelectOption<CalendarKindFilter>[] = [
-  { value: 'all', label: 'Everything' },
+  { value: 'all', label: 'All' },
   { value: 'expenses', label: 'Expenses' },
   { value: 'payments', label: 'Payments' },
 ];
 
 const CATEGORY_OPTIONS: SelectOption<ExpenseCategory | 'all'>[] = [
-  { value: 'all', label: 'Any' },
-  ...EXPENSE_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] })),
+  { value: 'all', label: 'All' },
+  ...EXPENSE_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_SHORT_LABELS[c] })),
 ];
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -66,6 +66,7 @@ const WEEKDAY_NAMES = [
 ];
 
 const monthTitle = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric' });
+const shortDayTitle = new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric' });
 const dayTitle = new Intl.DateTimeFormat('en-PH', {
   weekday: 'long',
   month: 'long',
@@ -75,6 +76,42 @@ const dayTitle = new Intl.DateTimeFormat('en-PH', {
 // Strong ease-out (expo-animation skill): the new month settles in quickly.
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const monthEntering = FadeIn.duration(180).easing(EASE_OUT).reduceMotion(ReduceMotion.System);
+
+/** Tint step for a day: thirds of the busiest day's total, so the month reads at a glance. */
+function heatLevel(total: number, max: number): number {
+  if (total <= 0 || max <= 0) return 0;
+  return Math.min(3, Math.ceil((total / max) * 3));
+}
+
+/** White chevron button on the hero panel. */
+function HeroArrow({
+  icon,
+  label,
+  onPress,
+  testID,
+}: {
+  icon: 'chevronLeft' | 'chevronRight';
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={4}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.heroArrow,
+        { backgroundColor: colors.heroChip },
+        pressed ? styles.pressed : null,
+      ]}>
+      <Icon name={icon} size={18} color={colors.onHero} />
+    </Pressable>
+  );
+}
 
 /**
  * Room calendar: every expense and payment by the day it was paid, visible to every member.
@@ -114,10 +151,62 @@ export function CalendarScreen({ roomId }: { roomId: ID }) {
         : monthEntries,
     [monthEntries, selectedDay],
   );
+  const dayGroups = useMemo(() => {
+    const groups: {
+      key: string;
+      day: number;
+      weekday: string;
+      total: number;
+      entries: CalendarEntry[];
+    }[] = [];
+    for (const entry of visible) {
+      const date = new Date(entry.at);
+      const key = dayKey(date);
+      let group = groups[groups.length - 1];
+      if (!group || group.key !== key) {
+        group = {
+          key,
+          day: date.getDate(),
+          weekday: WEEKDAY_NAMES[date.getDay()]!.slice(0, 3).toUpperCase(),
+          total: 0,
+          entries: [],
+        };
+        groups.push(group);
+      }
+      group.entries.push(entry);
+      const status = entry.kind === 'expense' ? entry.expense.status : entry.settlement.status;
+      if (status === 'active') group.total += entry.amountCentavos;
+    }
+    return groups;
+  }, [visible]);
   const visibleTotal = visible.reduce((sum, entry) => {
     const status = entry.kind === 'expense' ? entry.expense.status : entry.settlement.status;
     return status === 'active' ? sum + entry.amountCentavos : sum;
   }, 0);
+
+  const monthStats = useMemo(() => {
+    let spent = 0;
+    let paidBack = 0;
+    for (const entry of monthEntries) {
+      const active =
+        entry.kind === 'expense'
+          ? entry.expense.status === 'active'
+          : entry.settlement.status === 'active';
+      if (!active) continue;
+      if (entry.kind === 'expense') spent += entry.amountCentavos;
+      else paidBack += entry.amountCentavos;
+    }
+    let maxDay = 0;
+    let busiestKey: string | null = null;
+    for (const [key, day] of byDay) {
+      if (day.totalCentavos > maxDay) {
+        maxDay = day.totalCentavos;
+        busiestKey = key;
+      }
+    }
+    const busiest = busiestKey ? shortDayTitle.format(new Date(`${busiestKey}T00:00:00`)) : null;
+    return { spent, paidBack, maxDay, busiest };
+  }, [monthEntries, byDay]);
 
   const shiftMonth = (delta: number) => {
     setSelectedDay(null);
@@ -190,7 +279,7 @@ export function CalendarScreen({ roomId }: { roomId: ID }) {
             { value: 'all', label: 'Everyone' },
             ...(directory?.active ?? []).map((m) => ({
               value: m.id,
-              label: m.id === directory?.current?.id ? 'You' : m.displayName,
+              label: directory!.shortNameOf(m.id),
             })),
           ]}
           onChange={(value) => setFilter('memberId', value)}
@@ -198,31 +287,78 @@ export function CalendarScreen({ roomId }: { roomId: ID }) {
         />
       </View>
 
-      <Card padded={false} testID="calendar-month">
+      <HeroCard testID="calendar-hero">
         <View style={styles.monthBar}>
-          <IconButton
+          <HeroArrow
             icon="chevronLeft"
-            accessibilityLabel="Previous month"
+            label="Previous month"
             onPress={() => shiftMonth(-1)}
             testID="calendar-prev"
           />
           <AppText
-            variant="headline"
-            style={styles.monthTitle}
+            variant="title2"
+            style={[styles.monthTitle, { color: colors.onHero }]}
             accessibilityRole="header"
             accessibilityLiveRegion="polite"
             testID="calendar-month-title">
             {monthName}
           </AppText>
-          <IconButton
+          <HeroArrow
             icon="chevronRight"
-            accessibilityLabel="Next month"
+            label="Next month"
             onPress={() => shiftMonth(1)}
             testID="calendar-next"
           />
         </View>
+        <View style={styles.heroStats}>
+          {[
+            { label: 'Spent', value: formatPHP(monthStats.spent) },
+            { label: 'Paid back', value: formatPHP(monthStats.paidBack) },
+            { label: 'Busiest day', value: monthStats.busiest ?? 'None yet' },
+          ].map((stat) => (
+            <View
+              key={stat.label}
+              style={styles.heroStat}
+              accessible
+              accessibilityLabel={`${stat.label}: ${stat.value}`}>
+              <AppText variant="caption" style={{ color: colors.onHeroMuted }} numberOfLines={1}>
+                {stat.label}
+              </AppText>
+              <AppText
+                variant="headline"
+                numeric
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={{ color: colors.onHero }}>
+                {stat.value}
+              </AppText>
+            </View>
+          ))}
+        </View>
+        {!isCurrentMonth ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setSelectedDay(null);
+              setCursor({ year: today.getFullYear(), month: today.getMonth() });
+            }}
+            style={({ pressed }) => [
+              styles.todayButton,
+              { backgroundColor: colors.heroChip },
+              pressed ? styles.pressed : null,
+            ]}
+            testID="calendar-today">
+            <AppText variant="subhead" style={{ color: colors.onHero, fontFamily: fonts.bodyBold }}>
+              Back to today
+            </AppText>
+          </Pressable>
+        ) : null}
+      </HeroCard>
 
-        <View style={styles.weekRow} importantForAccessibility="no-hide-descendants">
+      <Card padded={false} testID="calendar-month">
+        <View
+          style={[styles.weekRow, styles.weekHeader]}
+          importantForAccessibility="no-hide-descendants">
           {WEEKDAYS.map((d, i) => (
             <AppText key={i} variant="caption" tone="muted" style={styles.weekday}>
               {d}
@@ -241,6 +377,7 @@ export function CalendarScreen({ roomId }: { roomId: ID }) {
                     dayKeyValue={dayKey(date)}
                     expenseCount={byDay.get(dayKey(date))?.expenseCount ?? 0}
                     paymentCount={byDay.get(dayKey(date))?.paymentCount ?? 0}
+                    heat={heatLevel(byDay.get(dayKey(date))?.totalCentavos ?? 0, monthStats.maxDay)}
                     selected={selectedDay === dayKey(date)}
                     isToday={todayKey === dayKey(date)}
                     onSelect={selectDay}
@@ -266,18 +403,21 @@ export function CalendarScreen({ roomId }: { roomId: ID }) {
               Payment
             </AppText>
           </View>
-          {!isCurrentMonth ? <View style={styles.legendSpacer} /> : null}
-          {!isCurrentMonth ? (
-            <Button
-              title="Today"
-              variant="ghost"
-              onPress={() => {
-                setSelectedDay(null);
-                setCursor({ year: today.getFullYear(), month: today.getMonth() });
-              }}
-              testID="calendar-today"
-            />
-          ) : null}
+          <View style={styles.legendSpacer} />
+          <View
+            style={styles.legendItem}
+            accessible
+            accessibilityLabel="Darker days had more money recorded">
+            <AppText variant="caption" tone="secondary">
+              Less
+            </AppText>
+            {colors.heat.map((tint) => (
+              <View key={tint} style={[styles.heatSwatch, { backgroundColor: tint }]} />
+            ))}
+            <AppText variant="caption" tone="secondary">
+              More
+            </AppText>
+          </View>
         </View>
       </Card>
 
@@ -324,16 +464,45 @@ export function CalendarScreen({ roomId }: { roomId: ID }) {
           testID="calendar-empty"
         />
       ) : (
-        <Card padded={false} testID="calendar-list">
-          {visible.map((entry, index) => (
-            <Fragment key={`${entry.kind}-${entry.id}`}>
-              {index > 0 ? (
-                <View style={[styles.divider, { backgroundColor: colors.separator }]} />
-              ) : null}
-              <EntryRow entry={entry} directory={directory} onOpenExpense={openExpense} />
-            </Fragment>
+        <View style={styles.groups} testID="calendar-list">
+          {dayGroups.map((group) => (
+            <View key={group.key} style={styles.group}>
+              {selectedDay ? null : (
+                <View style={styles.dayHeader}>
+                  <View style={[styles.dateBadge, { backgroundColor: colors.primarySoft }]}>
+                    <AppText
+                      variant="caption"
+                      style={{ color: colors.onPrimarySoft, fontFamily: fonts.bodyBold }}>
+                      {group.weekday}
+                    </AppText>
+                    <AppText
+                      variant="headline"
+                      numeric
+                      style={{ color: colors.onPrimarySoft, lineHeight: 20 }}>
+                      {group.day}
+                    </AppText>
+                  </View>
+                  <AppText variant="subhead" tone="secondary" style={styles.flex}>
+                    {`${group.entries.length} ${group.entries.length === 1 ? 'record' : 'records'}`}
+                  </AppText>
+                  <AppText variant="subhead" tone="secondary" numeric>
+                    {formatPHP(group.total)}
+                  </AppText>
+                </View>
+              )}
+              <Card padded={false}>
+                {group.entries.map((entry, index) => (
+                  <Fragment key={`${entry.kind}-${entry.id}`}>
+                    {index > 0 ? (
+                      <View style={[styles.divider, { backgroundColor: colors.separator }]} />
+                    ) : null}
+                    <EntryRow entry={entry} directory={directory} onOpenExpense={openExpense} />
+                  </Fragment>
+                ))}
+              </Card>
+            </View>
           ))}
-        </Card>
+        </View>
       )}
     </Screen>
   );
@@ -344,6 +513,7 @@ const DayCell = memo(function DayCell({
   dayKeyValue,
   expenseCount,
   paymentCount,
+  heat,
   selected,
   isToday,
   onSelect,
@@ -352,6 +522,8 @@ const DayCell = memo(function DayCell({
   dayKeyValue: string;
   expenseCount: number;
   paymentCount: number;
+  /** 0 for no money that day, then 1-3 by how much compared with the busiest day. */
+  heat: number;
   selected: boolean;
   isToday: boolean;
   onSelect: (key: string) => void;
@@ -378,9 +550,12 @@ const DayCell = memo(function DayCell({
               {
                 backgroundColor: selected
                   ? colors.primary
-                  : pressed
-                    ? colors.surfaceMuted
-                    : 'transparent',
+                  : heat > 0
+                    ? colors.heat[heat - 1]
+                    : pressed
+                      ? colors.surfaceMuted
+                      : 'transparent',
+                opacity: pressed && !selected ? 0.8 : 1,
                 borderColor: isToday && !selected ? colors.primary : 'transparent',
                 transitionProperty: 'backgroundColor',
                 transitionDuration: 150,
@@ -480,12 +655,26 @@ function PaymentRow({
 
 const styles = StyleSheet.create({
   filters: { flexDirection: 'row', gap: spacing.xs },
-  monthBar: {
-    flexDirection: 'row',
+  heroArrow: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
     alignItems: 'center',
-    paddingHorizontal: spacing.xs,
-    paddingTop: spacing.xs,
+    justifyContent: 'center',
   },
+  heroStats: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
+  heroStat: { flex: 1, gap: 2 },
+  todayButton: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs + 2,
+    borderRadius: radius.full,
+  },
+  pressed: { opacity: 0.75 },
+  heatSwatch: { width: 10, height: 10, borderRadius: 3 },
+  monthBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  weekHeader: { paddingTop: spacing.sm },
   monthTitle: { flex: 1, textAlign: 'center' },
   weekRow: { flexDirection: 'row', paddingHorizontal: spacing.xs },
   weekday: { flex: 1, textAlign: 'center', paddingVertical: spacing.xxs },
@@ -524,6 +713,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'baseline',
     marginTop: spacing.xs,
+  },
+  groups: { gap: spacing.md },
+  group: { gap: spacing.xs },
+  dayHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  dateBadge: {
+    width: 44,
+    paddingVertical: spacing.xxs,
+    borderRadius: radius.sm,
+    borderCurve: 'continuous',
+    alignItems: 'center',
   },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: spacing.md },
   paymentRow: {

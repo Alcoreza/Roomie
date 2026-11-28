@@ -4,7 +4,7 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/feedback';
-import { AppText, Button, Chip } from '@/components/ui';
+import { AppText, Button, SelectField } from '@/components/ui';
 import { webTabBarOffset } from '@/components/ui/Screen';
 import { HISTORY_FILTERS, matchesHistoryFilter, type HistoryFilter } from '@/domain/labels';
 import { monthLabel } from '@/domain/insights';
@@ -14,6 +14,7 @@ import { maxContentWidth, radius, screenPadding, spacing, useColors } from '@/th
 
 import { useMemberDirectory } from '../rooms/hooks';
 import { useExpenses } from './hooks';
+import { MonthSpendCard } from './MonthSpendCard';
 import { ExpenseRow } from './ExpenseRow';
 
 export function HistoryScreen({ roomId }: { roomId: ID }) {
@@ -21,12 +22,18 @@ export function HistoryScreen({ roomId }: { roomId: ID }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<HistoryFilter>('all');
+  const [payer, setPayer] = useState<ID | 'all'>('all');
   const expenses = useExpenses(roomId);
   const { directory } = useMemberDirectory(roomId);
 
   const items = useMemo(
-    () => (expenses.data ?? []).filter((e) => matchesHistoryFilter(e.category, filter)),
-    [expenses.data, filter],
+    () =>
+      (expenses.data ?? []).filter(
+        (e) =>
+          matchesHistoryFilter(e.category, filter) &&
+          (payer === 'all' || e.payerMemberId === payer),
+      ),
+    [expenses.data, filter, payer],
   );
 
   // Group rows by month: each month gets a header with its active total.
@@ -92,19 +99,28 @@ export function HistoryScreen({ roomId }: { roomId: ID }) {
       <AppText variant="display" accessibilityRole="header">
         History
       </AppText>
-      <View
-        style={styles.filters}
-        accessibilityRole="radiogroup"
-        accessibilityLabel="Filter by category">
-        {HISTORY_FILTERS.map((f) => (
-          <Chip
-            key={f.value}
-            label={f.label}
-            selected={filter === f.value}
-            onPress={() => setFilter(f.value)}
-            testID={`history-filter-${f.value}`}
-          />
-        ))}
+      <MonthSpendCard expenses={expenses.data} memberId={directory?.current?.id} />
+      <View style={styles.filters} accessibilityRole="toolbar" accessibilityLabel="Filters">
+        <SelectField
+          label="Category"
+          value={filter}
+          options={HISTORY_FILTERS}
+          onChange={setFilter}
+          testID="history-filter"
+        />
+        <SelectField
+          label="Paid by"
+          value={payer}
+          options={[
+            { value: 'all', label: 'Anyone' },
+            ...(directory?.active ?? []).map((m) => ({
+              value: m.id,
+              label: directory!.shortNameOf(m.id),
+            })),
+          ]}
+          onChange={setPayer}
+          testID="history-payer"
+        />
       </View>
       <Button
         title="Add expense"
@@ -133,7 +149,7 @@ export function HistoryScreen({ roomId }: { roomId: ID }) {
     );
   } else if (items.length === 0) {
     empty =
-      filter === 'all' ? (
+      filter === 'all' && payer === 'all' ? (
         <EmptyState
           icon="history"
           mascot="happy"
@@ -144,8 +160,17 @@ export function HistoryScreen({ roomId }: { roomId: ID }) {
         <EmptyState
           icon="history"
           title="Nothing in this filter"
-          message="Try another category or show all expenses."
-          action={<Button title="Show all" variant="secondary" onPress={() => setFilter('all')} />}
+          message="Try another filter or show all expenses."
+          action={
+            <Button
+              title="Show all"
+              variant="secondary"
+              onPress={() => {
+                setFilter('all');
+                setPayer('all');
+              }}
+            />
+          }
         />
       );
   }
@@ -181,7 +206,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
   },
   header: { gap: spacing.sm, marginBottom: spacing.md },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  filters: { flexDirection: 'row', gap: spacing.xs },
   itemWrap: {
     borderLeftWidth: StyleSheet.hairlineWidth,
     borderRightWidth: StyleSheet.hairlineWidth,

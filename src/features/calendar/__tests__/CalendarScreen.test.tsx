@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import { SEED_IDS } from '@/data/mock/seed';
 import { getTestBackend, renderSignedIn } from '@/test/render';
@@ -7,15 +7,12 @@ import { CalendarScreen } from '../CalendarScreen';
 
 jest.mock('@/data', () => jest.requireActual('@/test/testData').createTestDataModule());
 jest.mock('expo-router', () => jest.requireActual('@/test/render').expoRouterMock());
-// The native menu picker is replaced by a plain view whose onValueChange the test can call.
+// The native sheet becomes a plain view that shows its content only while presented.
 jest.mock('@expo/ui', () => {
-  const { View } = jest.requireActual('react-native');
-  const Picker = ({ children, ...props }: any) => <View {...props}>{children}</View>;
-  Picker.Item = function PickerItem() {
-    return null;
-  };
   const Host = ({ children }: any) => <>{children}</>;
-  return { Host, Picker };
+  const RNHostView = ({ children }: any) => <>{children}</>;
+  const BottomSheet = ({ isPresented, children }: any) => (isPresented ? <>{children}</> : null);
+  return { Host, RNHostView, BottomSheet };
 });
 
 const roomId = SEED_IDS.rooms.narra;
@@ -28,10 +25,11 @@ describe('Calendar', () => {
     expect(await screen.findByTestId('calendar-list')).toBeTruthy();
     expect(screen.getAllByTestId(/^expense-row-/).length).toBeGreaterThan(0);
 
-    await act(() => screen.getByTestId('calendar-kind-picker').props.onValueChange('payments'));
+    await fireEvent.press(screen.getByTestId('calendar-kind'));
+    await fireEvent.press(screen.getByTestId('calendar-kind-option-payments'));
     expect(screen.queryAllByTestId(/^expense-row-/)).toHaveLength(0);
     // Categories only apply to expenses, so that dropdown is turned off for payments.
-    expect(screen.getByTestId('calendar-category-picker').props.enabled).toBe(false);
+    expect(screen.getByTestId('calendar-category')).toBeDisabled();
   });
 
   it('moves between months', async () => {

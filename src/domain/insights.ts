@@ -77,3 +77,25 @@ export function summarizeMeralco(
   }
   return { records, monthTotalCentavos, monthCount, averageDaysBetween };
 }
+
+export interface CategoryTotal {
+  category: Expense['category'];
+  totalCentavos: MoneyCentavos;
+  count: number;
+}
+
+/** This month's active spending by category, largest first. */
+export function summarizeCategories(
+  expenses: readonly Expense[],
+  now: Date = new Date(),
+): CategoryTotal[] {
+  const totals = new Map<Expense['category'], CategoryTotal>();
+  for (const e of expenses) {
+    if (e.status !== 'active' || !isSameMonth(e.paidAt, now)) continue;
+    const row = totals.get(e.category) ?? { category: e.category, totalCentavos: 0, count: 0 };
+    row.totalCentavos += e.amountCentavos;
+    row.count += 1;
+    totals.set(e.category, row);
+  }
+  return [...totals.values()].sort((a, b) => b.totalCentavos - a.totalCentavos);
+}
