@@ -20,3 +20,9 @@ From PRODUCT_PLAN.md §15, plus questions from the build.
 - [ ] 11. Leaving a room / removing a member / transferring ownership: rules not decided. The
       schema has `left` and `removed` statuses but no functions for them yet.
 - [ ] 12. Join-code rate limit: 8 failed lookups per 15 minutes per person (provisional).
+- [x] 13. Should "Other" expenses say what they were for? **Yes, a required description of
+      2–60 characters** (answered 2026-11-28, live in the database).
+- [x] 14. Separate History and Calendar tabs? **No, one Activity tab with a List / Calendar
+      switch** (answered 2026-11-28).
+- [ ] 15. Hosted Auth: Confirm email is off for development. Turn it back on with custom SMTP
+      before release.

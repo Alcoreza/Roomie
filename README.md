@@ -3,8 +3,10 @@
 A private shared-expense app for 3–4 person dorm rooms. It answers one question first:
 **who loaded Meralco last, how much, and who owes what?**
 
-This is the **frontend prototype**. It runs entirely on demo data inside the app. There is no
-real backend, sign-in provider, file upload, notification service or payment gateway yet.
+The app runs on built-in demo data by default, or on the live **Supabase** backend (email and
+password sign-in, strict row-level security) when `.env.local` sets
+`EXPO_PUBLIC_DATA_MODE=supabase`. See [`BACKEND.md`](BACKEND.md). There is no file upload,
+notification service or payment gateway.
 
 - Product rules: `PRODUCT_PLAN.md` · Implementation brief: `FRONTEND_ARCHITECTURE.md`
   (both in `D:\Documents\Development\Plans\Roomie`)
@@ -22,7 +24,8 @@ real backend, sign-in provider, file upload, notification service or payment gat
 npm install
 ```
 
-Optional: copy `.env.example` to `.env.local`. The defaults already use demo data.
+Optional: copy `.env.example` to `.env.local`. The defaults use demo data; set the Supabase
+URL and publishable key there to use the real backend (never a secret key).
 
 ## Run in Expo Go
 
@@ -46,11 +49,13 @@ npm run web       # browser preview (layout differs from phones)
 1. On the sign-in screen tap a demo roommate (Alex is the room owner), or create an account.
    Any password works in demo mode and nothing is stored.
 2. Open **Narra Hall · Room 304**, or create a room, or join with code `ACAC24`.
-3. **Home** shows who added the latest Meralco load, the amount, the time, and how many
-   roommates have settled.
-4. Tap **Add Meralco**, choose **Prepaid** or **Postpaid**, enter an amount and watch the
-   split preview. Prepaid loads can also be **No split** (the payer's turn). Review, then confirm.
-5. **History** lists every expense (filters: All, Meralco, Utilities, Other). Tap one for details.
+3. **Home** shows what you owe or are owed and to whom, plus this month's room spending.
+   Tap **Meralco** to see the latest load, how often the room tops up and every load.
+4. On the Meralco page tap **Add Meralco**, choose **Prepaid** or **Postpaid**, enter an amount
+   and watch the split preview. Prepaid loads can also be **No split** (the payer's turn).
+   Other expenses use **Add expense**; "Other" asks what it was for.
+5. **Activity** shows every expense and payment by month, as a **List** or a **Calendar**, with
+   Show / Category / Person filters. Tap an expense for details.
 6. **Balances** shows who owes whom. Tap a balance to see what makes it up.
 7. Tap **Record payment** on a balance, review, and confirm. The balance drops once.
 
@@ -69,20 +74,22 @@ npm run typecheck     # TypeScript strict, no emit
 npm run lint          # ESLint (Expo config + architecture import rules)
 npm run format:check  # Prettier
 npm test              # Jest + React Native Testing Library
+npm run test:db       # database security tests (PGlite, no Docker)
 npm run check         # all of the above
 ```
 
 ## How it's built
 
-| Concern           | Choice                                                                          |
-| ----------------- | ------------------------------------------------------------------------------- |
-| Framework         | Expo SDK 58, React Native 0.88, React 19, TypeScript strict                     |
-| Navigation        | Expo Router (file routes in `src/app`, native tabs, protected route groups)     |
-| Server-like state | TanStack Query (keys and invalidation in `src/features/queryKeys.ts`)           |
-| Forms             | React Hook Form + Zod (`src/domain/schemas.ts`)                                 |
-| Session           | Small React context (`src/providers/SessionProvider.tsx`)                       |
-| Styling           | `StyleSheet` + tokens in `src/theme`, components in `src/components`            |
-| Data              | Repository contracts in `src/data/contracts`, in-memory mock in `src/data/mock` |
+| Concern           | Choice                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------ |
+| Framework         | Expo SDK 58, React Native 0.88, React 19, TypeScript strict                                            |
+| Navigation        | Expo Router (file routes in `src/app`, native tabs, protected route groups)                            |
+| Server-like state | TanStack Query (keys and invalidation in `src/features/queryKeys.ts`)                                  |
+| Forms             | React Hook Form + Zod (`src/domain/schemas.ts`)                                                        |
+| Session           | Small React context (`src/providers/SessionProvider.tsx`)                                              |
+| Styling           | `StyleSheet` + tokens in `src/theme`, components in `src/components`                                   |
+| Data              | Repository contracts in `src/data/contracts`; mock in `src/data/mock`, Supabase in `src/data/supabase` |
+| Motion            | Reanimated 4 (tokens in `src/components/ui/motion.ts`), native sheets from `@expo/ui`                  |
 
 ```
 src/
@@ -103,15 +110,16 @@ Rules the code follows:
 - Splits and balances are pure functions in `src/domain`, with tests.
 - Ledger records are never deleted in the UI; voiding is explicit and stays visible.
 - Every create sends an idempotency key, and confirm buttons ignore double taps.
-- Route guards are for UX only; the future backend must authorise every request.
+- Route guards are for UX only; the database (RLS + RPC functions) authorises every request.
 
 ## Data and privacy notes
 
 - Only a display name and email are collected. No phone number, school or address.
 - The app never asks for Meralco, bank, card or e-wallet logins, and never moves money.
 - `EXPO_PUBLIC_*` values are readable by anyone who installs the app. Never put secrets there.
-- Before public release: real managed auth with email verification, server-side authorisation
-  (row-level security), rate limits, privacy policy and terms, account deletion and export.
+- Done: Supabase Auth, row-level security, server-side rules and a join-code rate limit.
+  Before public release: custom SMTP with email confirmation back on, privacy policy and terms,
+  account deletion and export.
   See `docs/obsidian/Progress/Roadmap.md`.
 
 ## Building an APK later
@@ -126,5 +134,7 @@ in `app.config.ts` is a placeholder and can't change after the first store uploa
 - [ ] Largest system font size: text wraps, nothing overlaps
 - [ ] Keyboard never covers the focused field or the review button
 - [ ] TalkBack / VoiceOver read amounts, owe/owed labels and button names
-- [ ] Dark mode and light mode both readable
+- [ ] Light theme readable in bright light (the app is light only)
+- [ ] Filter sheets, the List / Calendar switch and month changes feel smooth; turn on Reduce
+      Motion and check they become simple fades
 - [ ] Offline simulation shows a retry, and retry recovers

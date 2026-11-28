@@ -233,7 +233,8 @@ options: { data: { display_name } } })`.
 
 ### Record an expense
 
-1. Form validates with `expenseFormSchema` (UX only).
+1. Form validates with `expenseFormSchema` (UX only). Choosing "Other" asks "What was it for?"
+   (`p_description`); the adapter sends that parameter only for "other".
 2. `create_expense` re-checks everything, computes shares, inserts expense + shares +
    `expense_created` in one transaction. The adapter reads the expense back with its shares.
 3. The feature hook calls `invalidateLedger()` so expenses, settlements, balances and
@@ -249,6 +250,12 @@ options: { data: { display_name } } })`.
 
 Owner only → `void_expense` / `void_settlement` → status voided + `*_voided` activity →
 `invalidateLedger()`.
+
+### Screens built only from reads
+
+Home's overview, the Meralco page (`/meralco`) and the Activity tab (list, calendar, filters,
+month totals) are computed on the device from the reads below. They need no extra tables,
+functions or grants. Any future server-side summary must keep the same member-only RLS.
 
 ### Reads (all through RLS)
 

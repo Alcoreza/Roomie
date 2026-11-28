@@ -4,10 +4,24 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-29: Activity tab, motion, list clean-up
+
+- History and Calendar merged into one **Activity** tab (`ActivityScreen`, `EntryList`,
+  `MonthCalendar`, `MonthPanel` in `src/features/activity`): List / Calendar switch, shared
+  filters and month panel, Add expense at the top. Home's "See all" opens it.
+- Filters are flat dropdown buttons (`SelectField`) opening the native @expo/ui sheet; the
+  @expo/ui Picker was dropped because Android draws it as an outlined text field.
+- Motion tokens (`motion.ts`), `PressableScale`, sliding `SegmentedControl`, month slides, list
+  reflow; all follow reduce motion.
+- Removed the totals and "N records" subtitles from the Activity list; unpadded cards now clip
+  their rows so the corners stay round.
+- 96 app tests, 27 database tests, typecheck and lint pass. Checked in the web preview at phone
+  size; not yet felt on a real device.
+
 ## 2026-11-28: Overview banner, Meralco page, calendar
 
 - Home hero replaced by `RoomOverviewCard`; `MeralcoScreen` at `/meralco`; `CalendarScreen` as
-  a fifth tab. Domain helpers in `src/domain/calendar.ts` and `summarizeMeralco` in
+  a fifth tab (later merged into Activity, see 2026-11-29). Domain helpers in `src/domain/calendar.ts` and `summarizeMeralco` in
   `insights.ts`, with unit and screen tests (94 app tests pass). Checked in the web preview
   at phone size with demo data.
 - The person pushed the "Other" description migration to the live project; all four migrations

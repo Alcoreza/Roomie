@@ -1,6 +1,6 @@
 ---
 tags: [architecture, backend, security]
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Backend (Supabase)
