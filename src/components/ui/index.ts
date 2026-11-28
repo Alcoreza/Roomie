@@ -1,3 +1,4 @@
+export { AmbientBackdrop } from './AmbientBackdrop';
 export { ActionTile } from './ActionTile';
 export { Appear } from './Appear';
 export { AppText, type AppTextProps } from './AppText';
@@ -18,5 +19,6 @@ export { MemberPicker, type PickerMember } from './MemberPicker';
 export { MoneyField } from './MoneyField';
 export { Screen } from './Screen';
 export { SectionHeader } from './SectionHeader';
+export { StatCard } from './StatCard';
 export { StatusPill } from './StatusPill';
 export { TextField, type TextInputHandle } from './TextField';

@@ -5,7 +5,7 @@ updated: 2026-11-28
 
 # Design system
 
-Theme name: **Calm Dusk**. Goal: calm on the eyes, friendly, trustworthy.
+Theme name: **Calm Daylight** (light only since 2026-11-28; previously Calm Dusk with dark mode). Goal: calm on the eyes, friendly, trustworthy.
 Chosen with the ui-ux-pro-max and expo-design-system skills.
 
 ## Colors (`src/theme/colors.ts`)
@@ -43,3 +43,9 @@ BalanceCard, Chip, ListRow, DateTimeField, ConfirmDialog, StatusPill, Screen, Ap
 Icons: **Phosphor** outline icons (`phosphor-react-native`, SVG), regular weight, no background
 bubbles; category icons use the category colour. Size tokens 16/20/24/28. The bottom tab bar
 keeps the native system icons (SF Symbols / Material). No emoji icons.
+
+## Mascot: Rumi
+
+`src/components/brand/rumi`: `Rumi` component, `useRumiMotion` hook, `motionPlan` (pure,
+tested), `tokens`. Use `<Rumi size={96} state="waving" interactive />`. Demo: Settings →
+Developer tools → Mascot playground.

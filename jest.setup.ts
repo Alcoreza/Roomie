@@ -32,10 +32,8 @@ jest.mock(
 );
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// Entrance animations are purely visual; render children directly in tests.
-jest.mock('@/components/ui/Appear', () => ({
-  Appear: ({ children }: { children: unknown }) => children,
-}));
-
-// The mascot is decorative vector art with Reanimated motion; render nothing in tests.
-jest.mock('@/components/brand/Mascot', () => ({ Mascot: () => null }));
+// Reanimated: a tiny local mock (see src/test/reanimatedMock.ts for why).
+jest.mock(
+  'react-native-reanimated',
+  () => jest.requireActual<{ reanimatedMock: object }>('./src/test/reanimatedMock').reanimatedMock,
+);

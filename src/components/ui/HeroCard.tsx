@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { radius, shadows, spacing, useColors, useIsDark } from '@/theme';
+import { radius, shadows, spacing, useColors } from '@/theme';
 
 export interface HeroCardProps {
   children: ReactNode;
@@ -26,7 +26,6 @@ export function HeroCard({
   testID,
 }: HeroCardProps) {
   const colors = useColors();
-  const isDark = useIsDark();
 
   const body = (
     <LinearGradient
@@ -41,7 +40,7 @@ export function HeroCard({
     </LinearGradient>
   );
 
-  const outer = [styles.card, { boxShadow: isDark ? undefined : shadows.hero }, style];
+  const outer = [styles.card, { boxShadow: shadows.hero }, style];
 
   if (!onPress) {
     return (

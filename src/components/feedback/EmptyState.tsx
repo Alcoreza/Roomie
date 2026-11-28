@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Mascot, type MascotMood } from '@/components/brand/Mascot';
+import { Rumi, type RumiState } from '@/components/brand/rumi';
 import { AppText } from '@/components/ui/AppText';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { spacing, useColors } from '@/theme';
@@ -9,7 +9,7 @@ import { spacing, useColors } from '@/theme';
 export interface EmptyStateProps {
   icon: IconName;
   /** Show Roomie the mascot in this mood instead of the icon. */
-  mascot?: MascotMood;
+  mascot?: RumiState;
   title: string;
   message?: string;
   action?: ReactNode;
@@ -30,7 +30,7 @@ export function EmptyState({
   return (
     <View testID={testID} style={[styles.container, compact ? styles.compact : null]}>
       {mascot ? (
-        <Mascot mood={mascot} size={compact ? 84 : 110} style={styles.icon} />
+        <Rumi state={mascot} size={compact ? 84 : 110} style={styles.icon} />
       ) : (
         <Icon name={icon} size={36} color={colors.primary} weight="light" style={styles.icon} />
       )}

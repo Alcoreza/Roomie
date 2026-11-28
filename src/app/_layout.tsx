@@ -17,14 +17,13 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Button } from '@/components/ui';
 import { AppProviders } from '@/providers/AppProviders';
 import { useSession } from '@/providers/SessionProvider';
-import { spacing, useColors, useIsDark } from '@/theme';
+import { fonts, spacing, useColors } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { user, activeRoomId } = useSession();
   const colors = useColors();
-  const isDark = useIsDark();
 
   // Bundled Google fonts (work in Expo Go). If loading fails we fall back to the system font.
   const [fontsLoaded, fontError] = useNunito({
@@ -45,7 +44,7 @@ function RootNavigator() {
   // Route guards are for user experience only. The backend must authorise every request.
   return (
     <>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -53,6 +52,18 @@ function RootNavigator() {
           animation: 'fade_from_bottom',
         }}>
         <Stack.Screen name="index" />
+        {/* Mascot playground: decorative only, no data. */}
+        <Stack.Screen
+          name="rumi-playground"
+          options={{
+            headerShown: true,
+            title: 'Rumi playground',
+            headerTintColor: colors.primary,
+            headerStyle: { backgroundColor: colors.background },
+            headerShadowVisible: false,
+            headerTitleStyle: { fontFamily: fonts.headingBold, color: colors.text },
+          }}
+        />
         <Stack.Protected guard={!user}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Mascot } from '@/components/brand/Mascot';
+import { Rumi } from '@/components/brand/rumi';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { isRepositoryError } from '@/data';
@@ -50,7 +50,7 @@ export function ErrorState({ error, onRetry, retrying, compact, testID }: ErrorS
       testID={testID}
       accessibilityRole="alert"
       style={[styles.container, compact ? styles.compact : null]}>
-      <Mascot mood="worried" size={compact ? 76 : 100} style={styles.icon} />
+      <Rumi state="idle" size={compact ? 76 : 100} style={styles.icon} />
       <AppText variant="headline" align="center">
         {title}
       </AppText>

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
 
 import { expenseRepository } from '@/data';
+import { summarizeMonth } from '@/domain/insights';
 import type { CreateExpenseInput, ID } from '@/domain/models';
 
 import { expenseKeys, invalidateLedger } from '../queryKeys';
@@ -41,4 +43,15 @@ export function useVoidExpense(roomId: ID) {
       expenseRepository.void(expenseId, actorMemberId),
     onSuccess: () => invalidateLedger(queryClient, roomId),
   });
+}
+
+/** "This month" totals for Home, derived from the room's expenses. */
+export function useMonthSummary(roomId: ID, memberId: ID | undefined) {
+  const expenses = useExpenses(roomId);
+  const [now] = useState(() => new Date());
+  const summary = useMemo(
+    () => (expenses.data ? summarizeMonth(expenses.data, memberId, now) : undefined),
+    [expenses.data, memberId, now],
+  );
+  return { ...expenses, summary };
 }

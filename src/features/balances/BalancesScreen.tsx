@@ -23,6 +23,7 @@ import { formatDateTime } from '@/utils/dates';
 
 import { useMemberDirectory } from '../rooms/hooks';
 import { useSettlements, useVoidSettlement } from '../settlements/hooks';
+import { BalanceHero } from './BalanceHero';
 import { BalanceSummaryCard } from './BalanceSummaryCard';
 import { useRoomBalances } from './hooks';
 import { PairBreakdown } from './PairBreakdown';
@@ -102,7 +103,7 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
       <Card>
         <EmptyState
           icon="checkCircle"
-          mascot="calm"
+          mascot="sleeping"
           title="Everyone is settled up"
           message="Nobody owes anyone right now. New expenses will show up here."
           testID="balances-settled"
@@ -143,10 +144,11 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
   const recentPayments = (settlements.data ?? []).slice(0, 10);
 
   return (
-    <Screen edgeTop refreshing={refreshing} onRefresh={refresh} testID="balances-screen">
+    <Screen edgeTop backdrop refreshing={refreshing} onRefresh={refresh} testID="balances-screen">
       <AppText variant="display" accessibilityRole="header">
         Balances
       </AppText>
+      <BalanceHero roomId={roomId} memberId={me} />
       <BalanceSummaryCard roomId={roomId} memberId={me} />
       {body}
 

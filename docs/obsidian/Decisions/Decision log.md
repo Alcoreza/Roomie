@@ -6,6 +6,19 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: Light theme only; Rumi replaces Roomie
+
+- One light theme ("Calm Daylight": white and near-white surfaces, dusty blue + teal accent).
+  Dark mode removed (`userInterfaceStyle: 'light'`).
+- Mascot is now **Rumi**: a soft teal bean with a cream face and a light-purple roof cap,
+  built from layered SVG parts in `src/components/brand/rumi`. States: idle, waving, sleeping,
+  happy. Animations: breathing, blinking, first-open wave, sleeping Z, wake-up stretch,
+  tap squash-and-bounce, look-around. Static (blink only) with Reduce Motion; paused when the
+  screen is hidden or the app is backgrounded. Playground at `/rumi-playground`.
+- No new dependencies (react-native-svg and react-native-reanimated were already installed).
+- Screens got soft drifting backdrops, gradient room/profile/balance cards, "This month" stat
+  cards and month-grouped history.
+
 ## 2026-11-28: No overpayments; only the owner voids
 
 - Settlements can't be more than what the sender currently owes the receiver (form blocks it,

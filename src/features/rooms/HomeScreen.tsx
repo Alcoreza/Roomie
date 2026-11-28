@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Mascot } from '@/components/brand/Mascot';
+import { Rumi } from '@/components/brand/rumi';
 import { DemoBanner, ErrorState, SkeletonBlock } from '@/components/feedback';
 import {
   ActionTile,
@@ -14,13 +14,16 @@ import {
   Icon,
   Screen,
   SectionHeader,
+  StatCard,
 } from '@/components/ui';
+import { formatPHP } from '@/domain/money';
 import type { ID } from '@/domain/models';
 import { useSignedInUser } from '@/providers/SessionProvider';
 import { spacing, useColors } from '@/theme';
 
 import { ActivityList } from '../activity/ActivityList';
 import { BalanceSummaryCard } from '../balances/BalanceSummaryCard';
+import { useMonthSummary } from '../expenses/hooks';
 import { AddMeralcoButton, LatestMeralcoCard } from '../expenses/LatestMeralcoCard';
 import { useMemberDirectory, useRoom } from './hooks';
 
@@ -41,6 +44,7 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
   const [refreshing, setRefreshing] = useState(false);
   const [now] = useState(() => new Date());
   const firstName = user.displayName.split(' ')[0] ?? user.displayName;
+  const month = useMonthSummary(roomId, directory?.current?.id);
 
   const refresh = async () => {
     setRefreshing(true);
@@ -49,7 +53,7 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
   };
 
   return (
-    <Screen edgeTop refreshing={refreshing} onRefresh={refresh} testID="home-screen">
+    <Screen edgeTop backdrop refreshing={refreshing} onRefresh={refresh} testID="home-screen">
       <Appear index={0} style={styles.header}>
         <View style={styles.headerTop}>
           <View style={[styles.headerText, styles.flex]}>
@@ -73,7 +77,7 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
               </View>
             )}
           </View>
-          <Mascot mood="happy" size={72} />
+          <Rumi size={76} interactive />
         </View>
         {directory ? (
           <AvatarStack people={directory.active.map((m) => ({ id: m.id, name: m.displayName }))} />
@@ -88,6 +92,41 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
       </Appear>
 
       <Appear index={3} style={styles.section}>
+        <SectionHeader title="This month" />
+        <View style={styles.statGrid}>
+          <StatCard
+            label="Room spending"
+            value={month.summary ? formatPHP(month.summary.totalCentavos) : undefined}
+            caption={
+              month.summary
+                ? `${month.summary.expenseCount} ${month.summary.expenseCount === 1 ? 'expense' : 'expenses'}`
+                : undefined
+            }
+            icon="history"
+            accent={colors.primary}
+            style={styles.statWide}
+            testID="stat-total"
+          />
+          <StatCard
+            label="Meralco"
+            value={month.summary ? formatPHP(month.summary.meralcoCentavos) : undefined}
+            caption="Loads and bills"
+            icon="bolt"
+            accent={colors.category.meralco.fg}
+            testID="stat-meralco"
+          />
+          <StatCard
+            label="Your share"
+            value={month.summary ? formatPHP(month.summary.myShareCentavos) : undefined}
+            caption="Of this month"
+            icon="members"
+            accent={colors.accent}
+            testID="stat-share"
+          />
+        </View>
+      </Appear>
+
+      <Appear index={4} style={styles.section}>
         <SectionHeader
           title="Your balance"
           action={
@@ -101,7 +140,7 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
         />
       </Appear>
 
-      <Appear index={4} style={styles.section}>
+      <Appear index={5} style={styles.section}>
         <SectionHeader title="Quick actions" />
         <View style={styles.tiles}>
           <ActionTile
@@ -125,7 +164,7 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
         </View>
       </Appear>
 
-      <Appear index={5} style={styles.section}>
+      <Appear index={6} style={styles.section}>
         <SectionHeader
           title="Recent activity"
           action={
@@ -148,4 +187,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   section: { gap: spacing.sm },
   tiles: { flexDirection: 'row', gap: spacing.sm },
+  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  statWide: { flexBasis: '100%' },
 });

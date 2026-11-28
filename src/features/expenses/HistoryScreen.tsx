@@ -4,14 +4,16 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/feedback';
-import { AppText, Button, Chip } from '@/components/ui';
+import { AppText, Button, Chip, StatCard } from '@/components/ui';
 import { webTabBarOffset } from '@/components/ui/Screen';
 import { HISTORY_FILTERS, matchesHistoryFilter, type HistoryFilter } from '@/domain/labels';
+import { monthLabel } from '@/domain/insights';
 import type { Expense, ID } from '@/domain/models';
+import { formatPHP } from '@/domain/money';
 import { maxContentWidth, radius, screenPadding, spacing, useColors } from '@/theme';
 
 import { useMemberDirectory } from '../rooms/hooks';
-import { useExpenses } from './hooks';
+import { useExpenses, useMonthSummary } from './hooks';
 import { ExpenseRow } from './ExpenseRow';
 
 export function HistoryScreen({ roomId }: { roomId: ID }) {
@@ -21,34 +23,69 @@ export function HistoryScreen({ roomId }: { roomId: ID }) {
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const expenses = useExpenses(roomId);
   const { directory } = useMemberDirectory(roomId);
+  const month = useMonthSummary(roomId, directory?.current?.id);
 
   const items = useMemo(
     () => (expenses.data ?? []).filter((e) => matchesHistoryFilter(e.category, filter)),
     [expenses.data, filter],
   );
 
+  // Group rows by month: each month gets a header with its active total.
+  const groups = useMemo(() => {
+    const meta = items.map((item, index) => {
+      const label = monthLabel(item.paidAt);
+      const prev = items[index - 1];
+      const next = items[index + 1];
+      return {
+        label,
+        first: !prev || monthLabel(prev.paidAt) !== label,
+        last: !next || monthLabel(next.paidAt) !== label,
+      };
+    });
+    const totals = new Map<string, number>();
+    items.forEach((item, index) => {
+      if (item.status !== 'active') return;
+      const label = meta[index]!.label;
+      totals.set(label, (totals.get(label) ?? 0) + item.amountCentavos);
+    });
+    return { meta, totals };
+  }, [items]);
+
   const openExpense = useCallback((id: string) => router.push(`/expenses/${id}`), [router]);
   const renderItem = useCallback(
-    ({ item, index }: { item: Expense; index: number }) => (
-      <View
-        style={[
-          styles.itemWrap,
-          { backgroundColor: colors.surface, borderColor: colors.separator },
-          index === 0 ? styles.first : null,
-          index === items.length - 1 ? styles.last : null,
-        ]}>
-        <ExpenseRow
-          expense={item}
-          payerName={
-            directory?.current?.id === item.payerMemberId
-              ? 'You'
-              : (directory?.nameOf(item.payerMemberId) ?? '…')
-          }
-          onPress={openExpense}
-        />
-      </View>
-    ),
-    [colors, directory, items.length, openExpense],
+    ({ item, index }: { item: Expense; index: number }) => {
+      const meta = groups.meta[index]!;
+      return (
+        <>
+          {meta.first ? (
+            <View style={styles.monthHeader} accessibilityRole="header">
+              <AppText variant="headline">{meta.label}</AppText>
+              <AppText variant="subhead" tone="secondary" numeric>
+                {formatPHP(groups.totals.get(meta.label) ?? 0)}
+              </AppText>
+            </View>
+          ) : null}
+          <View
+            style={[
+              styles.itemWrap,
+              { backgroundColor: colors.surface, borderColor: colors.separator },
+              meta.first ? styles.first : null,
+              meta.last ? styles.last : null,
+            ]}>
+            <ExpenseRow
+              expense={item}
+              payerName={
+                directory?.current?.id === item.payerMemberId
+                  ? 'You'
+                  : (directory?.nameOf(item.payerMemberId) ?? '…')
+              }
+              onPress={openExpense}
+            />
+          </View>
+        </>
+      );
+    },
+    [colors, directory, groups, openExpense],
   );
 
   const header = (
@@ -59,6 +96,26 @@ export function HistoryScreen({ roomId }: { roomId: ID }) {
       <AppText variant="subhead" tone="secondary">
         Every expense, newest first. Voided entries stay visible.
       </AppText>
+      <View style={styles.stats}>
+        <StatCard
+          label="This month"
+          value={month.summary ? formatPHP(month.summary.totalCentavos) : undefined}
+          caption={
+            month.summary
+              ? `${month.summary.expenseCount} ${month.summary.expenseCount === 1 ? 'expense' : 'expenses'}`
+              : undefined
+          }
+          icon="history"
+          accent={colors.primary}
+        />
+        <StatCard
+          label="Meralco this month"
+          value={month.summary ? formatPHP(month.summary.meralcoCentavos) : undefined}
+          caption="Loads and bills"
+          icon="bolt"
+          accent={colors.category.meralco.fg}
+        />
+      </View>
       <View
         style={styles.filters}
         accessibilityRole="radiogroup"
@@ -162,4 +219,12 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.lg,
   },
   stateGap: { gap: spacing.sm },
+  stats: { flexDirection: 'row', gap: spacing.sm },
+  monthHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+  },
 });

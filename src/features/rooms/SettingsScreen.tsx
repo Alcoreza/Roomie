@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Rumi } from '@/components/brand/rumi';
 import { DemoBanner } from '@/components/feedback';
 import {
   AppText,
@@ -11,6 +12,7 @@ import {
   Card,
   Chip,
   ConfirmDialog,
+  HeroCard,
   Icon,
   ListRow,
   Screen,
@@ -20,7 +22,7 @@ import { dataDevTools } from '@/data';
 import type { ID } from '@/domain/models';
 import { useSession, useSignedInUser } from '@/providers/SessionProvider';
 import { useToast } from '@/providers/ToastProvider';
-import { spacing, useColors } from '@/theme';
+import { radius, spacing, useColors } from '@/theme';
 
 import { useSignOut } from '../auth/hooks';
 import { useMemberDirectory, useRoom } from './hooks';
@@ -41,10 +43,39 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
   const memberCount = directory?.active.length ?? 0;
 
   return (
-    <Screen edgeTop testID="settings-screen">
+    <Screen edgeTop backdrop testID="settings-screen">
       <AppText variant="display" accessibilityRole="header">
         Settings
       </AppText>
+
+      <HeroCard testID="settings-profile">
+        <View style={styles.profile}>
+          <Avatar
+            name={user.displayName}
+            seed={directory?.current?.id}
+            size={56}
+            ringColor={colors.onHero}
+          />
+          <View style={styles.flex}>
+            <AppText variant="title2" style={{ color: colors.onHero }} numberOfLines={1}>
+              {user.displayName}
+            </AppText>
+            <AppText variant="subhead" style={{ color: colors.onHero }} numberOfLines={1}>
+              {user.email}
+            </AppText>
+            <View style={[styles.roomPill, { backgroundColor: colors.heroChip }]}>
+              <Icon name="room" size={14} color={colors.onHero} />
+              <AppText
+                variant="caption"
+                style={{ color: colors.onHero, flexShrink: 1 }}
+                numberOfLines={1}>
+                {`${room.data?.name ?? '…'} · ${directory?.current?.role === 'owner' ? 'Owner' : 'Member'}`}
+              </AppText>
+            </View>
+          </View>
+          <Rumi size={64} />
+        </View>
+      </HeroCard>
 
       <SectionHeader title="Room" />
       <Card padded={false}>
@@ -134,6 +165,13 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
                 ))}
               </View>
               <ListRow
+                title="Mascot playground"
+                subtitle="See Rumi in every state"
+                leading={<Icon name="sparkles" size={22} color={colors.textSecondary} />}
+                onPress={() => router.push('/rumi-playground')}
+                testID="settings-rumi-playground"
+              />
+              <ListRow
                 title="Reset demo data"
                 subtitle="Restore the sample room, expenses and payments"
                 leading={<Icon name="refresh" size={22} color={colors.textSecondary} />}
@@ -171,6 +209,18 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
 }
 
 const styles = StyleSheet.create({
+  profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  roomPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    gap: 4,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+  },
   privacy: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   flex: { flex: 1 },
   dev: { gap: spacing.sm },

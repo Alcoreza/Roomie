@@ -41,7 +41,7 @@ export const ExpenseRow = memo(function ExpenseRow({
         <AppText variant="bodyStrong" numberOfLines={1} style={voided ? styles.voidedText : null}>
           {label}
         </AppText>
-        <AppText variant="footnote" tone="muted" numberOfLines={2}>
+        <AppText variant="footnote" tone="muted" numberOfLines={3}>
           {`${payerName} paid · ${formatDateTime(expense.paidAt)}`}
           {expense.category === 'meralco' || expense.splitMode === 'none'
             ? `

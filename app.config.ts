@@ -12,7 +12,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'myroomie',
-  userInterfaceStyle: 'automatic',
+  // One light theme only (product decision 2026-11-28).
+  userInterfaceStyle: 'light',
   ios: {
     icon: './assets/expo.icon',
     // Placeholder identifier: confirm before the first store upload; it cannot change afterwards.

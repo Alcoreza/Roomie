@@ -1,0 +1,45 @@
+import type { Expense, ID, MoneyCentavos } from './models';
+
+export interface MonthSummary {
+  /** All active shared spending recorded this month. */
+  totalCentavos: MoneyCentavos;
+  /** Active Meralco spending this month (loads and bills). */
+  meralcoCentavos: MoneyCentavos;
+  /** The member's own shares of this month's active expenses. */
+  myShareCentavos: MoneyCentavos;
+  expenseCount: number;
+}
+
+/** Same calendar month in the device's local time zone. */
+export function isSameMonth(iso: string, now: Date): boolean {
+  const d = new Date(iso);
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+}
+
+/** Pure summary for the Home "This month" cards. Voided expenses are ignored. */
+export function summarizeMonth(
+  expenses: readonly Expense[],
+  memberId: ID | undefined,
+  now: Date = new Date(),
+): MonthSummary {
+  let totalCentavos = 0;
+  let meralcoCentavos = 0;
+  let myShareCentavos = 0;
+  let expenseCount = 0;
+  for (const e of expenses) {
+    if (e.status !== 'active' || !isSameMonth(e.paidAt, now)) continue;
+    expenseCount += 1;
+    totalCentavos += e.amountCentavos;
+    if (e.category === 'meralco') meralcoCentavos += e.amountCentavos;
+    if (memberId) {
+      myShareCentavos += e.shares.find((s) => s.memberId === memberId)?.amountCentavos ?? 0;
+    }
+  }
+  return { totalCentavos, meralcoCentavos, myShareCentavos, expenseCount };
+}
+
+/** "November 2026" style label used for history group headers. */
+const monthFormat = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric' });
+export function monthLabel(iso: string): string {
+  return monthFormat.format(new Date(iso));
+}

@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Platform, Pressable, StyleSheet } from 'react-native';
 
-import { fonts, radius, shadows, spacing, touchTarget, useColors, useIsDark } from '@/theme';
+import { fonts, radius, shadows, spacing, touchTarget, useColors } from '@/theme';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
@@ -18,7 +18,6 @@ export interface ActionTileProps {
 /** A clean quick-action tile: an outline icon above a short label. */
 export function ActionTile({ label, icon, onPress, tint, testID }: ActionTileProps) {
   const colors = useColors();
-  const isDark = useIsDark();
   return (
     <Pressable
       testID={testID}
@@ -32,8 +31,8 @@ export function ActionTile({ label, icon, onPress, tint, testID }: ActionTilePro
         styles.tile,
         {
           backgroundColor: colors.surface,
-          borderColor: isDark ? colors.separator : 'transparent',
-          boxShadow: isDark ? undefined : shadows.card,
+          borderColor: colors.separator,
+          boxShadow: shadows.card,
         },
         pressed ? styles.pressed : null,
       ]}>

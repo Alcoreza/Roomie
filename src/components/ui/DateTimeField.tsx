@@ -2,7 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { formatDateTime } from '@/utils/dates';
-import { radius, spacing, touchTarget, useColors, useIsDark } from '@/theme';
+import { radius, spacing, touchTarget, useColors } from '@/theme';
 
 import { AppText } from './AppText';
 import { Icon } from './Icon';
@@ -18,7 +18,6 @@ export interface DateTimeFieldProps {
 /** Date and time of a payment. Future times are not selectable. */
 export function DateTimeField({ label, value, onChange, error, testID }: DateTimeFieldProps) {
   const colors = useColors();
-  const isDark = useIsDark();
   const now = new Date();
 
   const openAndroid = () => {
@@ -57,7 +56,7 @@ export function DateTimeField({ label, value, onChange, error, testID }: DateTim
             mode="datetime"
             display="compact"
             maximumDate={now}
-            themeVariant={isDark ? 'dark' : 'light'}
+            themeVariant="light"
             accentColor={colors.primary}
             accessibilityLabel={label}
             onChange={(_, date) => {

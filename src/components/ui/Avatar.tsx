@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { fonts, radius, useColors, useIsDark } from '@/theme';
+import { fonts, radius, useColors } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -12,14 +12,6 @@ const LIGHT_PAIRS = [
   ['#F3DDF7', '#6B2A7A'],
   ['#FFF0C2', '#6E5200'],
   ['#D6EEF5', '#0F5A6E'],
-] as const;
-const DARK_PAIRS = [
-  ['#24305C', '#C9D4FF'],
-  ['#4A2A17', '#FFD2B5'],
-  ['#173D2A', '#B8EBCF'],
-  ['#3E2346', '#EBC6F4'],
-  ['#433712', '#FFE6A0'],
-  ['#163C47', '#BDE7F3'],
 ] as const;
 
 function hash(value: string): number {
@@ -44,8 +36,7 @@ export interface AvatarProps {
 }
 
 export function Avatar({ name, seed, size = 40, ringColor }: AvatarProps) {
-  const isDark = useIsDark();
-  const pairs = isDark ? DARK_PAIRS : LIGHT_PAIRS;
+  const pairs = LIGHT_PAIRS;
   const [bg, fg] = pairs[hash(seed ?? name) % pairs.length]!;
   return (
     <View

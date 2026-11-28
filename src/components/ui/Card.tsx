@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { radius, shadows, spacing, useColors, useIsDark } from '@/theme';
+import { radius, shadows, spacing, useColors } from '@/theme';
 
 export interface CardProps {
   children: ReactNode;
@@ -26,7 +26,6 @@ export function Card({
   testID,
 }: CardProps) {
   const colors = useColors();
-  const isDark = useIsDark();
   const backgroundColor = {
     default: colors.surface,
     primary: colors.primarySoft,
@@ -41,9 +40,8 @@ export function Card({
     {
       backgroundColor,
       // Light mode floats cards on a soft warm shadow; dark mode uses a faint outline instead.
-      borderColor:
-        tone === 'default' ? (isDark ? colors.separator : 'transparent') : backgroundColor,
-      boxShadow: tone === 'default' && !isDark ? shadows.card : undefined,
+      borderColor: tone === 'default' ? colors.separator : backgroundColor,
+      boxShadow: tone === 'default' ? shadows.card : undefined,
     },
   ];
 

@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
-import { Mascot } from '@/components/brand/Mascot';
+import { Rumi } from '@/components/brand/rumi';
 import { DemoBanner, describeError } from '@/components/feedback';
 import {
   AppText,
@@ -12,14 +12,15 @@ import {
   Avatar,
   Button,
   Card,
-  HeroCard,
+  Icon,
+  type IconName,
   ListRow,
   Screen,
   TextField,
   type TextInputHandle,
 } from '@/components/ui';
 import { signInSchema, type SignInInput, type SignInOutput } from '@/domain/schemas';
-import { spacing, useColors } from '@/theme';
+import { colors, radius, shadows, spacing, useColors } from '@/theme';
 
 import { useDemoAccounts, useSignIn } from './hooks';
 
@@ -43,29 +44,41 @@ export function SignInScreen() {
   const demoAccounts = (demo.data ?? []).filter((a) => a.email !== 'ella@example.com');
 
   return (
-    <Screen edgeTop testID="sign-in-screen">
-      <Appear index={0}>
-        <HeroCard>
-          <View style={styles.brand}>
-            <View style={styles.brandRow}>
-              <AppText
-                variant="display"
-                accessibilityRole="header"
-                style={[styles.flex, { color: colors.onHero }]}>
-                MyRoomie
-              </AppText>
-              <Mascot mood="wave" size={92} />
-            </View>
-            <AppText variant="body" style={{ color: colors.onHero }}>
-              Dorm expenses, together. See who loaded Meralco last and who owes what, without the
-              awkward math.
-            </AppText>
-          </View>
-        </HeroCard>
+    <Screen edgeTop backdrop testID="sign-in-screen">
+      <Appear index={0} style={styles.welcome}>
+        <Rumi state="waving" size={148} interactive />
+        <AppText variant="display" accessibilityRole="header" align="center">
+          MyRoomie
+        </AppText>
+        <AppText variant="body" tone="secondary" align="center" style={styles.tagline}>
+          Dorm expenses, together. See who loaded Meralco last and who owes what, without the
+          awkward math.
+        </AppText>
       </Appear>
 
-      <DemoBanner message="Demo mode: no real account is created and any password works. Sample data resets when the app restarts." />
+      <Appear index={1} style={styles.features}>
+        {FEATURES.map((f) => (
+          <View
+            key={f.title}
+            style={[
+              styles.feature,
+              { backgroundColor: colors.surface, borderColor: colors.separator },
+            ]}>
+            <Icon name={f.icon} size={22} color={f.color} />
+            <AppText variant="caption" align="center" style={styles.featureText}>
+              {f.title}
+            </AppText>
+          </View>
+        ))}
+      </Appear>
 
+      <Appear index={2}>
+        <DemoBanner message="Demo mode: no real account is created and any password works. Sample data resets when the app restarts." />
+      </Appear>
+
+      <AppText variant="title2" accessibilityRole="header" style={styles.formTitle}>
+        Welcome back
+      </AppText>
       <Card>
         <View style={styles.form}>
           <Controller
@@ -162,10 +175,29 @@ export function SignInScreen() {
   );
 }
 
+const FEATURES: { title: string; icon: IconName; color: string }[] = [
+  { title: 'Who loaded Meralco last', icon: 'bolt', color: colors.category.meralco.fg },
+  { title: 'Fair, exact splits', icon: 'members', color: colors.accent },
+  { title: 'Settle up with ease', icon: 'payment', color: colors.primary },
+];
+
 const styles = StyleSheet.create({
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  flex: { flex: 1 },
-  brand: { gap: spacing.xs, paddingVertical: spacing.xs },
+  welcome: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
+  tagline: { maxWidth: 340 },
+  features: { flexDirection: 'row', gap: spacing.xs },
+  feature: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    boxShadow: shadows.card,
+  },
+  featureText: { color: colors.text },
+  formTitle: { marginTop: spacing.xs },
   form: { gap: spacing.md },
   registerRow: {
     flexDirection: 'row',

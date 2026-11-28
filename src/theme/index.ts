@@ -1,16 +1,14 @@
-import { useColorScheme } from 'react-native';
-
-import { palettes, type Palette } from './colors';
+import { colors, type Palette } from './colors';
 
 export * from './colors';
 export * from './spacing';
 export * from './typography';
 
-/** Soft, warm, low-contrast elevation (light mode only; dark mode relies on surface tone). */
+/** Soft, cool, low-contrast elevation. */
 export const shadows = {
-  card: '0 2px 10px rgba(60, 52, 40, 0.06)',
-  raised: '0 8px 24px rgba(60, 52, 40, 0.12)',
-  hero: '0 10px 28px rgba(70, 103, 159, 0.28)',
+  card: '0 2px 12px rgba(35, 45, 70, 0.06)',
+  raised: '0 8px 24px rgba(35, 45, 70, 0.12)',
+  hero: '0 12px 30px rgba(68, 102, 168, 0.28)',
 } as const;
 
 export const motion = {
@@ -19,12 +17,10 @@ export const motion = {
   slow: 400,
 } as const;
 
-/** Current palette, following the device light/dark setting. */
+/**
+ * The app uses one light theme only (product decision 2026-11-28). This hook stays so
+ * components read colours in one place, and a theme switch can return later if needed.
+ */
 export function useColors(): Palette {
-  const scheme = useColorScheme();
-  return scheme === 'dark' ? palettes.dark : palettes.light;
-}
-
-export function useIsDark(): boolean {
-  return useColorScheme() === 'dark';
+  return colors;
 }

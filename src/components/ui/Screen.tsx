@@ -13,6 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { maxContentWidth, screenPadding, spacing, useColors } from '@/theme';
 
+import { AmbientBackdrop } from './AmbientBackdrop';
+
 /** On web, native tabs render as a top bar; keep content clear of it. Phones are unaffected. */
 export const webTabBarOffset = Platform.OS === 'web' ? 56 : 0;
 
@@ -28,6 +30,8 @@ export interface ScreenProps {
   /** Adds top safe-area padding for screens without a navigation header. */
   edgeTop?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Soft drifting pastel shapes behind the top of the screen. */
+  backdrop?: boolean;
   testID?: string;
 }
 
@@ -43,6 +47,7 @@ export function Screen({
   onRefresh,
   edgeTop = false,
   contentStyle,
+  backdrop = false,
   testID,
 }: ScreenProps) {
   const colors = useColors();
@@ -78,6 +83,7 @@ export function Screen({
               />
             ) : undefined
           }>
+          {backdrop ? <AmbientBackdrop /> : null}
           <View style={inner}>{children}</View>
         </ScrollView>
       ) : (
