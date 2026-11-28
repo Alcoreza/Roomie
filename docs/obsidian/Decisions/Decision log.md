@@ -6,6 +6,18 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-28: History and Calendar become one "Activity" tab
+
+- Agreed with the person: both show past payments, so one tab (`/activity`) with a List /
+  Calendar switch. Both views share the month (navigated in the summary panel), the Show /
+  Category / Person filters and the panel (room spent, your share, paid back, category bar).
+  "Add expense" sits at the top. Balances stays a separate tab. Four tabs now.
+- Motion, per the expo-animation skill: shared tokens in `components/ui/motion.ts` (strong
+  ease-out, at most 250ms, all following the system reduce-motion setting). Sliding pill on
+  the switch; filter values crossfade, chevrons turn, the sheet is native; months slide in from
+  the side navigated to; list groups fade and reflow; press feedback (3% scale, 120ms) on
+  buttons and filter controls; day cells ease colour and scale.
+
 ## 2026-11-28: Flat dropdown filters, livelier History and Calendar
 
 - Requested by the person: filter text was truncated and wrapped, and outlined controls looked

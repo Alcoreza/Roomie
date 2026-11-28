@@ -108,7 +108,7 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
 
       <SectionHeader
         title="Recent activity"
-        action={<Button title="History" variant="ghost" onPress={() => router.push('/history')} />}
+        action={<Button title="See all" variant="ghost" onPress={() => router.push('/activity')} />}
       />
       <ActivityList roomId={roomId} limit={5} />
     </Screen>

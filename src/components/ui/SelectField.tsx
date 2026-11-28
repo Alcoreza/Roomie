@@ -5,8 +5,12 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { fonts, radius, spacing, touchTarget, useColors } from '@/theme';
 
+import Animated from 'react-native-reanimated';
+
 import { AppText } from './AppText';
 import { Icon } from './Icon';
+import { CSS_EASE_OUT, motion } from './motion';
+import { PressableScale } from './PressableScale';
 
 export interface SelectOption<T extends string> {
   value: T;
@@ -48,7 +52,7 @@ export function SelectField<T extends string>({
 
   return (
     <View style={styles.field}>
-      <Pressable
+      <PressableScale
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${current}`}
         accessibilityHint="Opens the list of choices"
@@ -56,32 +60,48 @@ export function SelectField<T extends string>({
         disabled={disabled}
         onPress={() => setOpen(true)}
         testID={testID}
-        style={({ pressed }) => [
+        style={[
           styles.trigger,
-          { backgroundColor: active ? colors.primarySoft : colors.fill },
-          pressed ? styles.pressed : null,
-          disabled ? styles.disabled : null,
+          {
+            backgroundColor: active ? colors.primarySoft : colors.fill,
+            opacity: disabled ? 0.45 : 1,
+            // The fill eases between neutral and "filter on" instead of flipping.
+            transitionProperty: 'backgroundColor',
+            transitionDuration: 200,
+          },
         ]}>
         <View style={styles.text}>
           <AppText variant="caption" tone="muted" numberOfLines={1}>
             {label}
           </AppText>
-          <AppText
-            variant="subhead"
-            numberOfLines={1}
-            style={{
-              color: active ? colors.onPrimarySoft : colors.text,
-              fontFamily: fonts.bodyBold,
-            }}>
-            {current}
-          </AppText>
+          {/* A new choice fades in rather than snapping. */}
+          <Animated.View key={current} entering={motion.fadeIn}>
+            <AppText
+              variant="subhead"
+              numberOfLines={1}
+              style={{
+                color: active ? colors.onPrimarySoft : colors.text,
+                fontFamily: fonts.bodyBold,
+              }}>
+              {current}
+            </AppText>
+          </Animated.View>
         </View>
-        <Icon
-          name="chevronDown"
-          size={14}
-          color={active ? colors.onPrimarySoft : colors.textSecondary}
-        />
-      </Pressable>
+        {/* The chevron turns while the sheet is open, tying the button to the sheet. */}
+        <Animated.View
+          style={{
+            transform: [{ rotate: open ? '180deg' : '0deg' }],
+            transitionProperty: 'transform',
+            transitionDuration: 200,
+            transitionTimingFunction: CSS_EASE_OUT,
+          }}>
+          <Icon
+            name="chevronDown"
+            size={14}
+            color={active ? colors.onPrimarySoft : colors.textSecondary}
+          />
+        </Animated.View>
+      </PressableScale>
 
       <Host style={styles.sheetHost}>
         <BottomSheet
@@ -123,7 +143,11 @@ export function SelectField<T extends string>({
                       }}>
                       {option.label}
                     </AppText>
-                    {selected ? <Icon name="check" size={18} color={colors.onPrimarySoft} /> : null}
+                    {selected ? (
+                      <Animated.View entering={motion.fadeIn}>
+                        <Icon name="check" size={18} color={colors.onPrimarySoft} />
+                      </Animated.View>
+                    ) : null}
                   </Pressable>
                 );
               })}
@@ -149,8 +173,6 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   text: { flex: 1, minWidth: 0 },
-  pressed: { opacity: 0.75 },
-  disabled: { opacity: 0.45 },
   // The sheet presents itself; its host takes no space in the row.
   sheetHost: { position: 'absolute', width: 0, height: 0 },
   sheet: { width: '100%', paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: 2 },

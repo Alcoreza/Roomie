@@ -17,5 +17,8 @@ export { MoneyField } from './MoneyField';
 export { Screen } from './Screen';
 export { SectionHeader } from './SectionHeader';
 export { SelectField, type SelectOption } from './SelectField';
+export { SegmentedControl, type Segment } from './SegmentedControl';
+export { PressableScale } from './PressableScale';
+export { motion, EASE_OUT, EASE_IN_OUT, CSS_EASE_OUT } from './motion';
 export { StatusPill } from './StatusPill';
 export { TextField, type TextInputHandle } from './TextField';
