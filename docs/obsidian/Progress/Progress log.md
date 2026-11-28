@@ -10,17 +10,16 @@ tags: [progress]
   a fifth tab. Domain helpers in `src/domain/calendar.ts` and `summarizeMeralco` in
   `insights.ts`, with unit and screen tests (94 app tests pass). Checked in the web preview
   at phone size with demo data.
-- The "Other" description migration is still not on the live project (my push was blocked by
-  a permission check); run `npm run db:push -- --yes` to apply it.
+- The person pushed the "Other" description migration to the live project; all four migrations
+  match. Advisors show no errors and only the expected warnings (10 RPC endpoints, leaked-password
+  protection off).
 
 ## 2026-11-28: Required description for "Other" expenses
 
 - Checked the live project read-only: the three earlier migrations are applied and match the
   local files; RLS is on for every table.
 - New migration `20261128142320_other_expense_description.sql`, plus database, schema and
-  mock tests (27 database tests, 86 app tests pass). **Not pushed to the live project yet**:
-  waiting for the person's OK. Until it is pushed, "Other" expenses fail in Supabase mode;
-  the other categories keep working.
+  mock tests (27 database tests, 86 app tests pass). Applied to the live project the same day.
 
 ## 2026-11-28: Hosted Auth development setting
 
