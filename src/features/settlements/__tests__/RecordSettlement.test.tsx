@@ -72,13 +72,31 @@ describe('Record settlement', () => {
     expect(screen.queryByTestId('settlement-confirm-confirm')).toBeNull();
   });
 
-  it('ignores a prefill for someone who is not a room member', async () => {
+  it('locks the pair when opened from a balance card', async () => {
     await renderSignedIn(
-      <RecordSettlementScreen roomId={roomId} prefill={{ fromMemberId: 'not-a-member' }} />,
+      <RecordSettlementScreen roomId={roomId} prefill={{ fromMemberId: bea, toMemberId: alex }} />,
+      { user: BEA },
+    );
+    expect(await screen.findByTestId('settlement-parties')).toHaveTextContent(/You paid/);
+    // Tapping a balance means that person: there is nobody to switch to.
+    expect(screen.queryByTestId('settlement-person-0')).toBeNull();
+    expect(screen.queryByTestId('settlement-direction')).toBeNull();
+  });
+
+  it('ignores a prefill that does not include you, or names a non-member', async () => {
+    await renderSignedIn(
+      <RecordSettlementScreen
+        roomId={roomId}
+        prefill={{ fromMemberId: SEED_IDS.members.carlo, toMemberId: 'not-a-member' }}
+      />,
       { user: BEA },
     );
     await screen.findByTestId('settlement-form');
-    // Defaults to the signed-in member as the sender instead.
-    expect(screen.getByTestId('settlement-from-1').props.accessibilityState.checked).toBe(true);
+    expect(screen.queryByTestId('settlement-parties')).toBeNull();
+    // You choose "I paid" or "I got paid", then only the other person.
+    expect(screen.getByTestId('settlement-direction')).toBeTruthy();
+    expect(screen.getByTestId('settlement-person-0')).toBeTruthy();
+    // You are never in the list: the other person is the only choice.
+    expect(screen.queryByLabelText('Bea Reyes')).toBeNull();
   });
 });

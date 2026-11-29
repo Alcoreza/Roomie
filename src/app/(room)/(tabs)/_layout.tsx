@@ -6,6 +6,9 @@ export default function RoomTabsLayout() {
   const colors = useColors();
   return (
     <NativeTabs
+      // Android Back returns to the tab you came from, like the header arrow, instead of
+      // always jumping to Home (the default "initialRoute").
+      backBehavior="history"
       tintColor={colors.primary}
       backgroundColor={colors.surface}
       indicatorColor={colors.primarySoft}

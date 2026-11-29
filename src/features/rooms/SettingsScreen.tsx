@@ -40,8 +40,6 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [failureMode, setFailureMode] = useState(dataDevTools?.getFailureMode() ?? 'none');
 
-  const memberCount = directory?.active.length ?? 0;
-
   return (
     <Screen edgeTop testID="settings-screen">
       <AppText variant="display" accessibilityRole="header">
@@ -81,12 +79,10 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
       <Card padded={false}>
         <ListRow
           title={room.data?.name ?? 'Loading…'}
-          subtitle={directory?.current?.role === 'owner' ? 'You own this room' : 'Member'}
           leading={<Icon name="room" size={22} color={colors.primary} />}
         />
         <ListRow
           title="Members"
-          subtitle={`${memberCount} active ${memberCount === 1 ? 'member' : 'members'}`}
           leading={<Icon name="members" size={22} color={colors.textSecondary} />}
           onPress={() => router.push('/members')}
           divider
@@ -115,7 +111,6 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
       <Card padded={false}>
         <ListRow
           title={user.displayName}
-          subtitle={user.email}
           leading={<Avatar name={user.displayName} seed={directory?.current?.id} size={36} />}
         />
         <ListRow

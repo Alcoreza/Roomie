@@ -400,6 +400,20 @@ await test('payments cannot be more than what is owed', async () => {
   await fails(pay(members.B, members.A, 1), { hint: 'validation', match: /Nothing is owed/ });
 });
 
+await test('only the payer or the receiver can record a payment', async () => {
+  // D owes A, but B is not part of that payment.
+  await fails(
+    asB(`select public.create_settlement($1,$2,$3,100,'cash',now(),null,$4)`, [
+      room.id,
+      members.D,
+      members.A,
+      randomUUID(),
+    ]),
+    { hint: 'forbidden', match: /who paid or who got paid/ },
+  );
+  assert.deepEqual(await balances(), { 'D>A': 3333 });
+});
+
 await test('only the owner can void, and voided records leave the balances', async () => {
   await fails(asB(`select public.void_expense($1)`, [e1.id]), { hint: 'forbidden' });
   await fails(asC(`select public.void_expense($1)`, [e1.id]), { hint: 'not_found' });

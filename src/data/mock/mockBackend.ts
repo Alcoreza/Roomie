@@ -497,9 +497,16 @@ export function createMockBackend(options: MockBackendOptions = {}): {
         }),
       create: (input) =>
         respond(() => {
-          requireActor(input.roomId, input.createdByMemberId);
+          const actor = requireActor(input.roomId, input.createdByMemberId);
           const existingId = state.idempotency.get(input.idempotencyKey);
           if (existingId) return state.db.settlements.find((s) => s.id === existingId)!;
+          // Same rule as create_settlement: only the payer or the receiver records a payment.
+          if (actor.id !== input.fromMemberId && actor.id !== input.toMemberId) {
+            throw new RepositoryError(
+              'forbidden',
+              'Only the person who paid or who got paid can record this payment.',
+            );
+          }
 
           validateAmount(input.amountCentavos);
           validatePaidAt(input.paidAt);

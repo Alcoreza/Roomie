@@ -100,6 +100,7 @@ export function MeralcoScreen({ roomId }: { roomId: ID }) {
                         : (directory?.nameOf(expense.payerMemberId) ?? '…')
                     }
                     onPress={openExpense}
+                    showDate
                   />
                 </Fragment>
               ))}

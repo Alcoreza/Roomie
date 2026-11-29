@@ -45,8 +45,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
-    // Android 14+ predictive Back: users see where Back will take them.
-    predictiveBackGestureEnabled: true,
+    // Predictive Back stays off. When on, Android sends Back through a native path that Expo Go
+    // never uses; with it on, Back in the APK jumped to Home instead of the previous screen.
+    // Expo marks it experimental (default false); revisit once React Native supports it fully.
+    predictiveBackGestureEnabled: false,
     // Only what a feature needs. POST_NOTIFICATIONS: payment reminders (Android 13+ asks first).
     permissions: ['android.permission.POST_NOTIFICATIONS'],
     ...(GOOGLE_SERVICES_FILE ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),

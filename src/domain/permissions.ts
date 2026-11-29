@@ -8,6 +8,14 @@ export function canVoidRecord(actor: RoomMember | undefined, _createdByMemberId?
   return actor?.status === 'active' && actor.role === 'owner';
 }
 
+/**
+ * Only the two people in a payment can record it (2026-11-29): the one who paid or the one who
+ * got paid. Everyone else can see balances between other roommates but not change them.
+ */
+export function canRecordPayment(actor: RoomMember | undefined, fromId: ID, toId: ID): boolean {
+  return actor?.status === 'active' && (actor.id === fromId || actor.id === toId);
+}
+
 export function canManageInvites(actor: RoomMember | undefined): boolean {
   return actor?.status === 'active' && actor.role === 'owner';
 }

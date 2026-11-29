@@ -2,23 +2,29 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, CategoryIcon, StatusPill } from '@/components/ui';
-import { describeSharing, expenseTitle } from '@/domain/labels';
+import { expenseTitle } from '@/domain/labels';
 import { formatPHP } from '@/domain/money';
 import type { Expense } from '@/domain/models';
-import { formatDateTime } from '@/utils/dates';
+import { formatDateTime, formatShortDate } from '@/utils/dates';
 import { spacing, touchTarget, useColors } from '@/theme';
 
 export interface ExpenseRowProps {
   expense: Expense;
   payerName: string;
   onPress: (expenseId: string) => void;
+  /** Adds the date to the subtitle, for lists not already grouped by day. */
+  showDate?: boolean;
 }
 
-/** History row: category, payer, amount, date and voided status, all as text. */
+/**
+ * History row: category, title, who paid, amount and voided status. Time, split and notes stay on
+ * the expense screen, one tap away.
+ */
 export const ExpenseRow = memo(function ExpenseRow({
   expense,
   payerName,
   onPress,
+  showDate = false,
 }: ExpenseRowProps) {
   const colors = useColors();
   const voided = expense.status === 'voided';
@@ -41,12 +47,10 @@ export const ExpenseRow = memo(function ExpenseRow({
         <AppText variant="bodyStrong" numberOfLines={1} style={voided ? styles.voidedText : null}>
           {label}
         </AppText>
-        <AppText variant="footnote" tone="muted" numberOfLines={3}>
-          {`${payerName} paid · ${formatDateTime(expense.paidAt)}`}
-          {expense.category === 'meralco' || expense.splitMode === 'none'
-            ? `
-${describeSharing(expense)}`
-            : ''}
+        <AppText variant="footnote" tone="muted" numberOfLines={1}>
+          {showDate
+            ? `${payerName} paid · ${formatShortDate(expense.paidAt)}`
+            : `${payerName} paid`}
         </AppText>
         {voided ? <StatusPill label="Voided" tone="danger" icon="void" /> : null}
       </View>

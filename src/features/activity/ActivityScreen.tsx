@@ -230,6 +230,8 @@ export function ActivityScreen({ roomId }: { roomId: ID }) {
         onPrev={() => shiftMonth(-1)}
         onNext={() => shiftMonth(1)}
         onToday={isCurrentMonth ? undefined : backToToday}
+        selectedCategory={filters.category === 'all' ? undefined : filters.category}
+        onSelectCategory={(category) => setFilter('category', category ?? 'all')}
       />
 
       {/* Switching views crossfades; tabs of the same screen never slide. */}

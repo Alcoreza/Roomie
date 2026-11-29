@@ -6,7 +6,6 @@ import { summarizeForMember } from '@/domain/calculateBalances';
 import { formatPHP } from '@/domain/money';
 import type { ID } from '@/domain/models';
 import { canManageInvites } from '@/domain/permissions';
-import { formatDate } from '@/utils/dates';
 
 import { useRoomBalances } from '../balances/hooks';
 import { useMemberDirectory } from './hooks';
@@ -49,9 +48,7 @@ export function MembersScreen({ roomId }: { roomId: ID }) {
             <ListRow
               key={m.id}
               title={m.id === directory.current?.id ? `${m.displayName} (you)` : m.displayName}
-              subtitle={[`Joined ${formatDate(m.joinedAt)}`, balanceText]
-                .filter(Boolean)
-                .join(' · ')}
+              subtitle={balanceText || undefined}
               leading={<Avatar name={m.displayName} seed={m.id} />}
               trailing={
                 m.role === 'owner' ? <StatusPill label="Owner" tone="primary" /> : undefined

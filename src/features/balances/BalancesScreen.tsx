@@ -17,9 +17,9 @@ import {
 import { METHOD_LABELS } from '@/domain/labels';
 import { formatPHP } from '@/domain/money';
 import type { ID, PairwiseBalance, Settlement } from '@/domain/models';
-import { canVoidRecord } from '@/domain/permissions';
+import { canRecordPayment, canVoidRecord } from '@/domain/permissions';
 import { useToast } from '@/providers/ToastProvider';
-import { formatDateTime } from '@/utils/dates';
+import { formatShortDate } from '@/utils/dates';
 
 import { useReminderCooldowns, useRemindedSet, useSendReminder } from '../notifications/hooks';
 import { RemindersPrompt } from '../notifications/RemindersPrompt';
@@ -98,7 +98,12 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
             nameOf={nameOf}
           />
         }
-        onRecordPayment={() => recordPayment(b)}
+        // Others' balances are view-only: only the two people involved can record a payment.
+        onRecordPayment={
+          canRecordPayment(directory?.current, b.debtorMemberId, b.creditorMemberId)
+            ? () => recordPayment(b)
+            : undefined
+        }
         onRemind={b.creditorMemberId === me ? () => remind(b) : undefined}
         remindState={
           reminded.has(b.debtorMemberId)
@@ -184,6 +189,7 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
           <Button
             title="Record payment"
             variant="ghost"
+            size="sm"
             onPress={() => router.push('/settlements/new')}
           />
         }
@@ -210,9 +216,7 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
               <ListRow
                 key={s.id}
                 title={`${nameOf(s.fromMemberId)} paid ${nameOf(s.toMemberId) === 'You' ? 'you' : nameOf(s.toMemberId)} ${formatPHP(s.amountCentavos)}`}
-                subtitle={`${METHOD_LABELS[s.method]} · ${formatDateTime(s.paidAt)} · recorded by ${nameOf(
-                  s.createdByMemberId,
-                )}${s.note ? ` · ${s.note}` : ''}`}
+                subtitle={`${METHOD_LABELS[s.method]} · ${formatShortDate(s.paidAt)}${s.note ? ` · ${s.note}` : ''}`}
                 divider={index > 0}
                 trailing={
                   voided ? <StatusPill label="Voided" tone="danger" icon="void" /> : undefined

@@ -17,6 +17,7 @@ export interface BalanceCardProps {
   amountCentavos: number;
   /** The signed-in member, used to phrase the card as "You owe" / "owes you". */
   currentMemberId: string;
+  /** Only for balances you're part of: only the payer or the receiver records a payment. */
   onRecordPayment?: () => void;
   /** Shows or hides `details` (the breakdown of this balance). */
   onToggleDetails?: () => void;
@@ -99,10 +100,13 @@ export function BalanceCard({
       {onRecordPayment || (owedToYou && onRemind) ? (
         <View style={styles.actions}>
           {onRecordPayment ? (
+            // Compact tonal pill, the same size as Remind: the amount stays the loudest thing on
+            // the card, and the action is still a clear 48dp target.
             <Button
               title="Record payment"
               icon="payment"
-              variant="ghost"
+              variant="tonal"
+              size="sm"
               onPress={onRecordPayment}
               style={styles.action}
               testID={testID ? `${testID}-record` : undefined}
@@ -134,7 +138,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  action: { alignSelf: 'flex-start', paddingHorizontal: 0 },
+  action: { alignSelf: 'flex-start' },
   pressed: { opacity: 0.7 },
   chevronClosed: { transform: [{ rotate: '90deg' }] },
   chevronOpen: { transform: [{ rotate: '-90deg' }] },

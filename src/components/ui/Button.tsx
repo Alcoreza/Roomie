@@ -14,13 +14,14 @@ import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
+export type ButtonVariant = 'primary' | 'secondary' | 'tonal' | 'ghost' | 'destructive';
 
 export interface ButtonProps {
   title: string;
   onPress?: () => void;
   variant?: ButtonVariant;
-  size?: 'md' | 'lg';
+  /** sm: a compact 36dp pill for secondary actions inside cards; its touch area stays 48dp. */
+  size?: 'sm' | 'md' | 'lg';
   icon?: IconName;
   loading?: boolean;
   disabled?: boolean;
@@ -60,6 +61,12 @@ export function Button({
       border: colors.fill,
       ripple: 'rgba(35,39,47,0.08)',
     },
+    tonal: {
+      bg: colors.primarySoft,
+      fg: colors.onPrimarySoft,
+      border: colors.primarySoft,
+      ripple: 'rgba(76,110,168,0.16)',
+    },
     ghost: {
       bg: 'transparent',
       fg: colors.primary,
@@ -82,6 +89,7 @@ export function Button({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
+      hitSlop={size === 'sm' ? 6 : undefined}
       onPress={() => {
         // A light tick on iOS; Android shows the standard Material ripple instead.
         if (Platform.OS === 'ios') void Haptics.selectionAsync();
@@ -92,7 +100,7 @@ export function Button({
       containerStyle={[styles.touch, fullWidth ? styles.fullWidth : null, style]}
       style={[
         styles.base,
-        size === 'lg' ? styles.lg : styles.md,
+        size === 'lg' ? styles.lg : size === 'sm' ? styles.sm : styles.md,
         { backgroundColor: palette.bg, borderColor: palette.border },
         isDisabled ? styles.disabled : null,
       ]}>
@@ -100,10 +108,10 @@ export function Button({
         {loading ? (
           <ActivityIndicator color={palette.fg} accessibilityElementsHidden />
         ) : icon ? (
-          <Icon name={icon} size={18} color={palette.fg} />
+          <Icon name={icon} size={size === 'sm' ? 16 : 18} color={palette.fg} />
         ) : null}
         <AppText
-          variant="bodyStrong"
+          variant={size === 'sm' ? 'caption' : 'bodyStrong'}
           style={{ color: palette.fg }}
           numberOfLines={2}
           align="center">
@@ -125,6 +133,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
   },
+  sm: { minHeight: 36, paddingVertical: spacing.xxs, paddingHorizontal: spacing.sm },
   md: { paddingVertical: spacing.sm },
   lg: { minHeight: 56, paddingVertical: spacing.md },
   fullWidth: { alignSelf: 'stretch' },

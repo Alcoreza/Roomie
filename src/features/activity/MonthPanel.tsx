@@ -3,6 +3,7 @@ import Animated from 'react-native-reanimated';
 
 import { AppText, HeroCard, Icon, motion, PressableScale } from '@/components/ui';
 import type { CategoryTotal } from '@/domain/insights';
+import type { ExpenseCategory } from '@/domain/models';
 import { CATEGORY_SHORT_LABELS } from '@/domain/labels';
 import { formatPHP } from '@/domain/money';
 import { fonts, radius, spacing, useColors } from '@/theme';
@@ -17,6 +18,8 @@ export interface MonthStats {
 /**
  * Activity's one accent panel: month navigation, what the room spent, your share, what was paid
  * back, and where the money went. Figures slide in from the side the person moved towards.
+ * The category bar shows proportions only, so the panel keeps three figures. Tapping a category
+ * filters to it, and "Room spent" becomes that category's total; tapping it again clears it.
  */
 export function MonthPanel({
   monthName,
@@ -26,6 +29,8 @@ export function MonthPanel({
   onPrev,
   onNext,
   onToday,
+  selectedCategory,
+  onSelectCategory,
 }: {
   monthName: string;
   /** Changes with the month, so the figures re-enter. */
@@ -36,6 +41,9 @@ export function MonthPanel({
   onNext: () => void;
   /** Shown when looking at another month. */
   onToday?: () => void;
+  /** The category filter, when one is set. */
+  selectedCategory?: ExpenseCategory;
+  onSelectCategory: (category: ExpenseCategory | null) => void;
 }) {
   const colors = useColors();
   const onHero = { color: colors.onHero };
@@ -94,12 +102,13 @@ export function MonthPanel({
         </View>
 
         {stats && stats.categories.length > 0 ? (
-          <View
-            accessible
-            accessibilityLabel={`Spending by category: ${stats.categories
-              .map((c) => `${CATEGORY_SHORT_LABELS[c.category]} ${formatPHP(c.totalCentavos)}`)
-              .join(', ')}`}>
-            <View style={[styles.track, { backgroundColor: colors.heroChip }]}>
+          <View>
+            <View
+              style={[styles.track, { backgroundColor: colors.heroChip }]}
+              accessible
+              accessibilityLabel={`Spending by category: ${stats.categories
+                .map((c) => `${CATEGORY_SHORT_LABELS[c.category]} ${formatPHP(c.totalCentavos)}`)
+                .join(', ')}`}>
               {stats.categories.map((c) => (
                 <View
                   key={c.category}
@@ -111,19 +120,34 @@ export function MonthPanel({
               ))}
             </View>
             <View style={styles.legend}>
-              {stats.categories.map((c) => (
-                <View key={c.category} style={styles.legendItem}>
-                  <View
-                    style={[styles.swatch, { backgroundColor: colors.category[c.category].bg }]}
-                  />
-                  <AppText variant="footnote" style={muted} numberOfLines={1}>
-                    {CATEGORY_SHORT_LABELS[c.category]}
-                  </AppText>
-                  <AppText variant="footnote" numeric style={[onHero, styles.medium]}>
-                    {formatPHP(c.totalCentavos)}
-                  </AppText>
-                </View>
-              ))}
+              {stats.categories.map((c) => {
+                const selected = selectedCategory === c.category;
+                const label = CATEGORY_SHORT_LABELS[c.category];
+                return (
+                  <PressableScale
+                    key={c.category}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${label}, ${formatPHP(c.totalCentavos)}`}
+                    accessibilityHint={selected ? 'Shows every category' : `Shows only ${label}`}
+                    accessibilityState={{ selected }}
+                    onPress={() => onSelectCategory(selected ? null : c.category)}
+                    // 48dp touch target (Material), with a compact visible pill inside.
+                    containerStyle={styles.legendHit}
+                    style={[styles.legendItem, selected && { backgroundColor: colors.heroChip }]}
+                    testID={`activity-category-${c.category}`}>
+                    <View
+                      style={[styles.swatch, { backgroundColor: colors.category[c.category].bg }]}
+                    />
+                    <AppText
+                      variant="footnote"
+                      style={selected ? [onHero, styles.selectedLabel] : muted}
+                      numberOfLines={1}>
+                      {label}
+                    </AppText>
+                    {selected ? <Icon name="close" size={12} color={colors.onHero} /> : null}
+                  </PressableScale>
+                );
+              })}
             </View>
           </View>
         ) : null}
@@ -185,7 +209,6 @@ const styles = StyleSheet.create({
   },
   stats: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
   stat: { flex: 1, gap: 2 },
-  medium: { fontFamily: fonts.bodyMedium },
   track: {
     flexDirection: 'row',
     height: 10,
@@ -198,11 +221,20 @@ const styles = StyleSheet.create({
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    columnGap: spacing.md,
-    rowGap: spacing.xxs,
-    marginTop: spacing.sm,
+    columnGap: spacing.xs,
+    marginTop: spacing.xxs,
+    marginHorizontal: -spacing.xs,
   },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
+  legendHit: { minHeight: 48, justifyContent: 'center' },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xxs,
+    minHeight: 32,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.full,
+  },
+  selectedLabel: { fontFamily: fonts.bodyBold },
   swatch: { width: 8, height: 8, borderRadius: 2 },
   todayWrap: { alignSelf: 'flex-start', marginTop: spacing.md },
   today: {

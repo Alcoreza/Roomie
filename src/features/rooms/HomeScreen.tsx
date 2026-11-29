@@ -44,12 +44,8 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
   const meralcoSubtitle = latestMeralco.isPending
     ? undefined
     : latest
-      ? `Last ${latest.meralcoBilling === 'postpaid' ? 'bill' : 'load'} ${formatPHP(latest.amountCentavos)} by ${
-          latest.payerMemberId === directory?.current?.id
-            ? 'you'
-            : (directory?.nameOf(latest.payerMemberId) ?? 'someone')
-        }, ${formatRelative(latest.paidAt).toLowerCase()}`
-      : 'Track loads and bills';
+      ? `Last ${latest.meralcoBilling === 'postpaid' ? 'bill' : 'load'} ${formatPHP(latest.amountCentavos)} · ${formatRelative(latest.paidAt).toLowerCase()}`
+      : undefined;
 
   return (
     <Screen edgeTop refreshing={refreshing} onRefresh={refresh} testID="home-screen">

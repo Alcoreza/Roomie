@@ -7,18 +7,20 @@ import { StyleSheet, View } from 'react-native';
 import { ErrorState, LoadingSkeleton, describeError } from '@/components/feedback';
 import {
   AppText,
+  Avatar,
   Button,
   Card,
   Chip,
   ConfirmDialog,
   DateTimeField,
   Icon,
-  IconButton,
   MemberPicker,
   MoneyField,
   Screen,
+  SegmentedControl,
   SummaryRow,
   TextField,
+  type Segment,
 } from '@/components/ui';
 import { amountOwed } from '@/domain/calculateBalances';
 import { METHOD_LABELS } from '@/domain/labels';
@@ -38,6 +40,13 @@ import { spacing, useColors } from '@/theme';
 import { useRoomBalances } from '../balances/hooks';
 import { useMemberDirectory, type MemberDirectory } from '../rooms/hooks';
 import { useCreateSettlement } from './hooks';
+
+type Direction = 'paid' | 'received';
+
+const DIRECTIONS: Segment<Direction>[] = [
+  { value: 'paid', label: 'I paid' },
+  { value: 'received', label: 'I got paid' },
+];
 
 export interface SettlementPrefill {
   fromMemberId?: ID;
@@ -90,15 +99,32 @@ function SettlementForm({
   const inFlight = useRef(false);
   const [confirming, setConfirming] = useState<SettlementFormOutput | null>(null);
 
-  const activeIds = directory.active.map((m) => m.id);
-  const validPrefill = (id?: ID) => (id && activeIds.includes(id) ? id : undefined);
-  const defaultFrom = validPrefill(prefill.fromMemberId) ?? current.id;
-  const defaultTo =
-    validPrefill(prefill.toMemberId) ??
-    directory.active.find((m) => m.id !== defaultFrom)?.id ??
-    '';
+  // Only the two people in a payment can record it: you either paid someone or got paid.
+  // A prefill from a balance card names both people, so the pair is locked. A prefill that
+  // doesn't include you is ignored.
+  const others = directory.active.filter((m) => m.id !== current.id);
+  const isOther = (id?: ID): id is ID => !!id && others.some((m) => m.id === id);
+  const prefillFrom = prefill.fromMemberId;
+  const prefillTo = prefill.toMemberId;
+  const locked =
+    (prefillFrom === current.id && isOther(prefillTo)) ||
+    (prefillTo === current.id && isOther(prefillFrom));
+  const prefillOther =
+    prefillFrom === current.id && isOther(prefillTo)
+      ? prefillTo
+      : prefillTo === current.id && isOther(prefillFrom)
+        ? prefillFrom
+        : undefined;
+  const [direction, setDirection] = useState<Direction>(
+    prefillTo === current.id && isOther(prefillFrom) ? 'received' : 'paid',
+  );
+  const [otherId, setOtherId] = useState<ID>(prefillOther ?? others[0]?.id ?? '');
+  const pairFor = (d: Direction, other: ID) =>
+    d === 'paid'
+      ? { fromMemberId: current.id, toMemberId: other }
+      : { fromMemberId: other, toMemberId: current.id };
 
-  const { control, handleSubmit, setValue, getValues } = useForm<
+  const { control, handleSubmit, setValue } = useForm<
     SettlementFormInput,
     unknown,
     SettlementFormOutput
@@ -106,8 +132,7 @@ function SettlementForm({
     resolver: zodResolver(settlementFormSchema),
     mode: 'onTouched',
     defaultValues: {
-      fromMemberId: defaultFrom,
-      toMemberId: defaultTo,
+      ...pairFor(direction, otherId),
       amount: prefill.amountCentavos ? centavosToInputString(prefill.amountCentavos) : '',
       method: 'cash',
       paidAt: new Date(),
@@ -124,15 +149,17 @@ function SettlementForm({
   // Product decision 1: payments can't exceed what is currently owed.
   const overpay = owed !== null && entered !== null && entered > owed;
 
-  const members = useMemo(
-    () =>
-      directory.active.map((m) => ({
-        id: m.id,
-        displayName: m.displayName,
-        detail: m.id === current.id ? 'You' : undefined,
-      })),
-    [directory.active, current.id],
+  const pickerMembers = useMemo(
+    () => others.map((m) => ({ id: m.id, displayName: m.displayName })),
+    [others],
   );
+  const choose = (d: Direction, other: ID) => {
+    setDirection(d);
+    setOtherId(other);
+    const pair = pairFor(d, other);
+    setValue('fromMemberId', pair.fromMemberId);
+    setValue('toMemberId', pair.toMemberId, { shouldValidate: true });
+  };
 
   const nameOf = (id: ID) => (id === current.id ? 'You' : directory.nameOf(id));
 
@@ -181,52 +208,36 @@ function SettlementForm({
           testID="settlement-review"
         />
       }>
-      <Controller
-        control={control}
-        name="fromMemberId"
-        render={({ field }) => (
+      {locked ? (
+        <Card testID="settlement-parties">
+          <View style={styles.parties}>
+            <Avatar name={directory.nameOf(otherId)} seed={otherId} />
+            <AppText variant="bodyStrong" style={styles.flex}>
+              {direction === 'paid'
+                ? `You paid ${directory.nameOf(otherId)}`
+                : `${directory.nameOf(otherId)} paid you`}
+            </AppText>
+          </View>
+        </Card>
+      ) : (
+        <>
+          <SegmentedControl
+            segments={DIRECTIONS}
+            value={direction}
+            onChange={(d) => choose(d, otherId)}
+            accessibilityLabel="Who paid"
+            testID="settlement-direction"
+          />
           <MemberPicker
             mode="single"
-            label="Who paid"
-            members={members}
-            value={field.value}
-            onChange={(id) => {
-              field.onChange(id);
-              if (getValues('toMemberId') === id) {
-                setValue('toMemberId', directory.active.find((m) => m.id !== id)?.id ?? '');
-              }
-            }}
-            testID="settlement-from"
+            label={direction === 'paid' ? 'Who you paid' : 'Who paid you'}
+            members={pickerMembers}
+            value={otherId}
+            onChange={(id) => choose(direction, id)}
+            testID="settlement-person"
           />
-        )}
-      />
-      <View style={styles.swapRow}>
-        <IconButton
-          icon="swap"
-          accessibilityLabel="Swap who paid and who received"
-          onPress={() => {
-            const from = getValues('fromMemberId');
-            setValue('fromMemberId', getValues('toMemberId'));
-            setValue('toMemberId', from, { shouldValidate: true });
-          }}
-        />
-      </View>
-      <Controller
-        control={control}
-        name="toMemberId"
-        render={({ field, fieldState }) => (
-          <MemberPicker
-            mode="single"
-            label="Who received it"
-            members={members}
-            value={field.value}
-            onChange={field.onChange}
-            disabledIds={fromId ? [fromId] : []}
-            error={fieldState.error?.message}
-            testID="settlement-to"
-          />
-        )}
-      />
+        </>
+      )}
 
       <Controller
         control={control}
@@ -359,7 +370,7 @@ function SettlementForm({
 }
 
 const styles = StyleSheet.create({
-  swapRow: { alignItems: 'center', marginVertical: -spacing.xs },
+  parties: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   group: { gap: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   warning: { flexDirection: 'row', gap: spacing.xs, alignItems: 'flex-start' },
