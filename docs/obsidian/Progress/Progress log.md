@@ -4,6 +4,81 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-29: Payment reminders (built, not yet deployed)
+
+- Migration `20261129070000_payment_reminders.sql`, Edge Function `send-reminder`,
+  `NotificationRepository` (mock + Supabase), `src/features/notifications`, Remind button on
+  `BalanceCard`, soft permission card on Balances, Settings switch, Reanimated toast.
+- Database tests: 36/36 pass. Type check passes (with an expo-notifications stub).
+- Still to do: install expo-notifications, Firebase + EAS credentials, push the migration,
+  deploy the function, test on an APK.
+
+## 2026-11-29: Activity tab, motion, list clean-up
+
+- History and Calendar merged into one **Activity** tab (`ActivityScreen`, `EntryList`,
+  `MonthCalendar`, `MonthPanel` in `src/features/activity`): List / Calendar switch, shared
+  filters and month panel, Add expense at the top. Home's "See all" opens it.
+- Filters are flat dropdown buttons (`SelectField`) opening the native @expo/ui sheet; the
+  @expo/ui Picker was dropped because Android draws it as an outlined text field.
+- Motion tokens (`motion.ts`), `PressableScale`, sliding `SegmentedControl`, month slides, list
+  reflow; all follow reduce motion.
+- Removed the totals and "N records" subtitles from the Activity list; unpadded cards now clip
+  their rows so the corners stay round.
+- 96 app tests, 27 database tests, typecheck and lint pass. Checked in the web preview at phone
+  size; not yet felt on a real device.
+
+## 2026-11-28: Overview banner, Meralco page, calendar
+
+- Home hero replaced by `RoomOverviewCard`; `MeralcoScreen` at `/meralco`; `CalendarScreen` as
+  a fifth tab (later merged into Activity, see 2026-11-29). Domain helpers in `src/domain/calendar.ts` and `summarizeMeralco` in
+  `insights.ts`, with unit and screen tests (94 app tests pass). Checked in the web preview
+  at phone size with demo data.
+- The person pushed the "Other" description migration to the live project; all four migrations
+  match. Advisors show no errors and only the expected warnings (10 RPC endpoints, leaked-password
+  protection off).
+
+## 2026-11-28: Required description for "Other" expenses
+
+- Checked the live project read-only: the three earlier migrations are applied and match the
+  local files; RLS is on for every table.
+- New migration `20261128142320_other_expense_description.sql`, plus database, schema and
+  mock tests (27 database tests, 86 app tests pass). Applied to the live project the same day.
+
+## 2026-11-28: Hosted Auth development setting
+
+- Confirmed the linked Roomie Supabase project is `ACTIVE_HEALTHY`; all three migrations are
+  present in production. No additional backend-server activation is required.
+- Email/password authentication remains enabled, but **Confirm email was turned off temporarily
+  for development** because Supabase's built-in hosted email service blocked test delivery and
+  then reached its email rate limit.
+- Before public release, configure custom SMTP, turn Confirm email back on, and test registration,
+  confirmation links, sign-in and password recovery end to end.
+- Expanded the Supabase adapter's Auth error mapping so unauthorized email delivery and disabled
+  email registration show actionable messages instead of a generic failure. Focused tests,
+  typecheck and Expo lint pass.
+
+## 2026-11-28: Backend adapter and live-access hardening
+
+- Supabase logout now uses local scope, so signing out clears the current device without
+  unexpectedly revoking every other device session.
+- Offline session restoration now uses cleaned, display-only fields from the saved session
+  instead of making a second failing profile request and returning signed-out state.
+- Pinned `@supabase/supabase-js` to 2.119.2. Added two adapter tests (82 app tests total).
+- Added a read-only live smoke test proving the publishable/anonymous key cannot read rooms or
+  call `create_room`; it passes against the linked production project.
+- Hosted security/performance advisors report no errors. Expected warnings remain for the ten
+  authenticated RPC endpoints; unused-index notices are expected on the new, nearly empty
+  project. The ledger-delete migration was subsequently applied and verified in production.
+
+## 2026-11-28: Ledger delete protection
+
+- Added a follow-up migration so expenses, settlements, expense shares and activity events
+  cannot be deleted, even by a privileged database session. API roles already had no delete
+  grants; this completes the documented append-only invariant as defense in depth.
+- Extended the database security test to cover all four delete attempts. All 26 database tests
+  pass locally. The migration was applied to the hosted project and confirmed in its migration
+  history; the post-deployment advisor and live anonymous-access checks pass.
+
 ## 2026-11-28: App connected to Supabase
 
 - `src/data/supabase` implements every repository contract on Supabase; `.env.local` points

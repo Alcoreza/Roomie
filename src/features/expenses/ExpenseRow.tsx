@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, CategoryIcon, StatusPill } from '@/components/ui';
-import { CATEGORY_LABELS, describeSharing } from '@/domain/labels';
+import { describeSharing, expenseTitle } from '@/domain/labels';
 import { formatPHP } from '@/domain/money';
 import type { Expense } from '@/domain/models';
 import { formatDateTime } from '@/utils/dates';
@@ -22,7 +22,7 @@ export const ExpenseRow = memo(function ExpenseRow({
 }: ExpenseRowProps) {
   const colors = useColors();
   const voided = expense.status === 'voided';
-  const label = CATEGORY_LABELS[expense.category];
+  const label = expenseTitle(expense);
   return (
     <Pressable
       accessibilityRole="button"

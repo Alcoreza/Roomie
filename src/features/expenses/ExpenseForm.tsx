@@ -20,7 +20,7 @@ import {
   SummaryRow,
   TextField,
 } from '@/components/ui';
-import { BILLING_LABELS, CATEGORY_LABELS } from '@/domain/labels';
+import { BILLING_LABELS, CATEGORY_LABELS, expenseTitle } from '@/domain/labels';
 import {
   EXPENSE_CATEGORIES,
   type ExpenseCategory,
@@ -140,6 +140,7 @@ function ExpenseFormInner({
       payerMemberId: current.id,
       paidAt: new Date(),
       participantMemberIds: directory.active.map((m) => m.id),
+      description: '',
       note: '',
       externalReference: '',
     },
@@ -206,6 +207,7 @@ function ExpenseFormInner({
         payerMemberId: confirming.payerMemberId,
         paidAt: confirming.paidAt.toISOString(),
         participantMemberIds: confirming.participantMemberIds,
+        description: confirming.description,
         note: confirming.note,
         externalReference: confirming.externalReference,
         createdByMemberId: current.id,
@@ -220,7 +222,7 @@ function ExpenseFormInner({
           toast.show(
             expense.category === 'meralco'
               ? `Meralco ${expense.meralcoBilling === 'postpaid' ? 'bill' : 'load'} of ${formatPHP(expense.amountCentavos)} added`
-              : `${CATEGORY_LABELS[expense.category]} expense added`,
+              : `${expenseTitle(expense)} expense added`,
           );
           if (router.canGoBack()) router.back();
           else router.replace('/home');
@@ -266,6 +268,27 @@ function ExpenseFormInner({
           )}
         />
       )}
+
+      {category === 'other' && !fixedCategory ? (
+        <Controller
+          control={control}
+          name="description"
+          render={({ field, fieldState }) => (
+            <TextField
+              label="What was it for?"
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              maxLength={LIMITS.descriptionMax}
+              placeholder="Dish soap, gas refill"
+              autoCapitalize="sentences"
+              returnKeyType="next"
+              testID="expense-description"
+            />
+          )}
+        />
+      ) : null}
 
       {isMeralco ? (
         <Controller
@@ -453,6 +476,9 @@ function ExpenseFormInner({
         {confirming ? (
           <View style={styles.summary}>
             <SummaryRow label="Category" value={CATEGORY_LABELS[confirming.category]} />
+            {confirming.description ? (
+              <SummaryRow label="For" value={confirming.description} />
+            ) : null}
             {confirming.meralcoBilling ? (
               <SummaryRow label="Type" value={BILLING_LABELS[confirming.meralcoBilling]} />
             ) : null}

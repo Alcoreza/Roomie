@@ -2,7 +2,6 @@ import * as Haptics from 'expo-haptics';
 import {
   ActivityIndicator,
   Platform,
-  Pressable,
   StyleSheet,
   View,
   type StyleProp,
@@ -13,6 +12,7 @@ import { radius, spacing, touchTarget, useColors } from '@/theme';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
+import { PressableScale } from './PressableScale';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
 
@@ -75,7 +75,7 @@ export function Button({
   }[variant];
 
   return (
-    <Pressable
+    <PressableScale
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={title}
@@ -88,13 +88,13 @@ export function Button({
         onPress?.();
       }}
       android_ripple={{ color: palette.ripple, foreground: true }}
-      style={({ pressed }) => [
+      // The ripple is clipped to the pill by the outer touch area; the scale runs inside it.
+      containerStyle={[styles.touch, fullWidth ? styles.fullWidth : null, style]}
+      style={[
         styles.base,
         size === 'lg' ? styles.lg : styles.md,
         { backgroundColor: palette.bg, borderColor: palette.border },
-        fullWidth ? styles.fullWidth : null,
-        isDisabled ? styles.disabled : pressed && Platform.OS !== 'android' ? styles.pressed : null,
-        style,
+        isDisabled ? styles.disabled : null,
       ]}>
       <View style={styles.content}>
         {loading ? (
@@ -110,7 +110,7 @@ export function Button({
           {title}
         </AppText>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -129,6 +129,6 @@ const styles = StyleSheet.create({
   lg: { minHeight: 56, paddingVertical: spacing.md },
   fullWidth: { alignSelf: 'stretch' },
   content: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
+  touch: { borderRadius: radius.full, overflow: 'hidden' },
   disabled: { opacity: 0.45 },
 });

@@ -24,6 +24,7 @@ import { useToast } from '@/providers/ToastProvider';
 import { radius, spacing, useColors } from '@/theme';
 
 import { useSignOut } from '../auth/hooks';
+import { RemindersSetting } from '../notifications/RemindersSetting';
 import { useMemberDirectory, useRoom } from './hooks';
 
 export function SettingsScreen({ roomId }: { roomId: ID }) {
@@ -106,6 +107,9 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
           testID="settings-switch-room"
         />
       </Card>
+
+      <SectionHeader title="Notifications" />
+      <RemindersSetting />
 
       <SectionHeader title="Account" />
       <Card padded={false}>

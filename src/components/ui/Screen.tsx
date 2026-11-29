@@ -1,14 +1,13 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView,
   Platform,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { maxContentWidth, screenPadding, spacing, useColors } from '@/theme';
@@ -31,9 +30,19 @@ export interface ScreenProps {
   testID?: string;
 }
 
+/** Space kept between a focused field and the top of the keyboard (or the footer above it). */
+const keyboardGap = spacing.lg;
+
 /**
  * Standard screen container: background, safe areas, keyboard avoidance, max content width and
  * consistent edge padding. Screens with a native header rely on automatic content insets.
+ *
+ * Keyboard handling uses react-native-keyboard-controller rather than React Native's
+ * KeyboardAvoidingView. Android builds draw edge-to-edge, so the window no longer shrinks for the
+ * keyboard (adjustResize has no effect) and fields ended up hidden behind it in release APKs.
+ * The library reads the keyboard frame directly on both platforms, scrolls the focused field into
+ * view, adds room to scroll past the last field, and moves the footer with the keyboard frame by
+ * frame.
  */
 export function Screen({
   children,
@@ -55,19 +64,23 @@ export function Screen({
     contentStyle,
   ];
 
+  // The footer rides on top of the keyboard. Its safe-area padding is hidden behind the keyboard
+  // then, so only the rest of it covers content.
+  const [footerHeight, setFooterHeight] = useState(0);
+  const footerBottomPadding = insets.bottom + spacing.sm;
+  const footerOverKeyboard = footer ? Math.max(footerHeight - insets.bottom, 0) : 0;
+
   return (
-    <KeyboardAvoidingView
-      testID={testID}
-      style={[styles.root, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}>
+    <View testID={testID} style={[styles.root, { backgroundColor: colors.background }]}>
       {scroll ? (
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.root}
           contentContainerStyle={styles.scrollContainer}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
+          bottomOffset={footerOverKeyboard + keyboardGap}
+          extraKeyboardSpace={footerOverKeyboard}
           refreshControl={
             onRefresh ? (
               <RefreshControl
@@ -79,26 +92,28 @@ export function Screen({
             ) : undefined
           }>
           <View style={inner}>{children}</View>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       ) : (
         <View style={[styles.root, styles.scrollContainer]}>
           <View style={[inner, styles.root]}>{children}</View>
         </View>
       )}
       {footer ? (
-        <View
+        <KeyboardStickyView
+          offset={{ opened: insets.bottom }}
+          onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
           style={[
             styles.footer,
             {
               backgroundColor: colors.background,
               borderTopColor: colors.separator,
-              paddingBottom: insets.bottom + spacing.sm,
+              paddingBottom: footerBottomPadding,
             },
           ]}>
           <View style={styles.footerInner}>{footer}</View>
-        </View>
+        </KeyboardStickyView>
       ) : null}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

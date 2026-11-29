@@ -6,6 +6,62 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-29: Manual payment reminders (push)
+
+- Agreed with the person: a **Remind** button on each Balances card where someone owes the
+  current user. It sends a push ("Ana reminded you about ₱450.00"). No automatic or scheduled
+  reminders.
+- About once a day per pair (20-hour cooldown), max 10 reminders per sender per hour, enforced
+  in the database. A Settings switch mutes reminders (server-side, all phones).
+- Push via Expo Push API from the `send-reminder` Edge Function; tokens never leave the server.
+
+## 2026-11-28: History and Calendar become one "Activity" tab
+
+- Agreed with the person: both show past payments, so one tab (`/activity`) with a List /
+  Calendar switch. Both views share the month (navigated in the summary panel), the Show /
+  Category / Person filters and the panel (room spent, your share, paid back, category bar).
+  "Add expense" sits at the top. Balances stays a separate tab. Four tabs now.
+- Motion, per the expo-animation skill: shared tokens in `components/ui/motion.ts` (strong
+  ease-out, at most 250ms, all following the system reduce-motion setting). Sliding pill on
+  the switch; filter values crossfade, chevrons turn, the sheet is native; months slide in from
+  the side navigated to; list groups fade and reflow; press feedback (3% scale, 120ms) on
+  buttons and filter controls; day cells ease colour and scale.
+
+## 2026-11-28: Flat dropdown filters, livelier History and Calendar
+
+- Requested by the person: filter text was truncated and wrapped, and outlined controls looked
+  like slop. `SelectField` is now a flat filled button (label + value on one line, chevron, no
+  border) that opens an @expo/ui `BottomSheet` with the options. Short labels everywhere.
+- History: the accent panel shows this month's spend, your share and a category breakdown bar
+  with labelled amounts. Filters: Category and Paid by.
+- Calendar: month navigation and month totals (spent, paid back, busiest day) sit in the accent
+  panel; days are tinted in three steps by how much was recorded (with a Less/More key); the
+  month list is grouped under day badges.
+- Guidance used: impeccable (colorize, delight, layout, craft floor), ui-ux-pro-max (expense
+  splitter: flat, block-based, category colour), expo-ui (BottomSheet), expo-animation.
+
+## 2026-11-28: Home overview, Meralco page and room calendar
+
+- Requested by the person. Home's accent panel is now a room overview (what you owe or are
+  owed and to whom, room spending and your share this month); tapping it opens Balances.
+- Meralco has its own page (`/meralco`): latest load, this month's spend, number of loads,
+  usual gap between loads, every load, and the Add Meralco button. Home links to it.
+- New Calendar tab: every expense and payment on the day it was paid, visible to all members.
+  Filters (dropdowns, changed from pills at the person's request on 2026-11-28): Show
+  (everything / expenses / payments), Category (turned off for payments) and Person (paid,
+  received or has a share). `SelectField` wraps the native @expo/ui menu Picker.
+  Expenses are a filled dot, payments a ring, so shape and not only colour tells them apart.
+  Read-only, built on the existing member-only reads: no new tables or functions.
+
+## 2026-11-28: "Other" expenses need a description
+
+- Requested by the person. `expenses.description` is required (2–60 characters) when the
+  category is "other" and always empty for the other categories. Enforced by a check
+  constraint and by `create_expense`, mirrored in the Zod form schema and the mock backend.
+- The description is shown as the expense's title in history and on the detail screen.
+- `create_expense` takes it as a new last parameter with a default, so older calls still work
+  for every category except "other".
+
 ## 2026-11-28: Supabase backend, writes only through RPC functions
 
 - Requested by the person: Supabase, set up securely because the app will be public.
@@ -123,3 +179,10 @@ Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
 - `com.myroomie.app` for iOS and Android. Must be confirmed before the first store upload,
   because it cannot change afterwards.
+
+## 2026-11-29: Keyboard handling uses react-native-keyboard-controller
+
+- Android builds draw edge-to-edge, so React Native's KeyboardAvoidingView (no behavior on
+  Android) left fields under the keyboard in the preview APK, while Expo Go looked fine.
+- `Screen` now uses `KeyboardAwareScrollView` and a `KeyboardStickyView` footer, with
+  `KeyboardProvider` in `AppProviders`. Same behaviour on iOS and Android. Needs a new native build.

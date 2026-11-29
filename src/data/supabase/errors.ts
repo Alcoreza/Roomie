@@ -61,6 +61,21 @@ export function toRepositoryError(error: unknown): RepositoryError {
       'Choose a stronger password: at least 8 characters with letters and numbers.',
     );
   }
+  if (e.code === 'email_address_invalid') {
+    return new RepositoryError('validation', 'Use a real email address that can receive mail.');
+  }
+  if (e.code === 'email_address_not_authorized') {
+    return new RepositoryError(
+      'validation',
+      'This project cannot send confirmation mail to that address yet. Ask the app owner to configure email delivery.',
+    );
+  }
+  if (e.code === 'signup_disabled' || e.code === 'email_provider_disabled') {
+    return new RepositoryError(
+      'forbidden',
+      'Email registration is temporarily unavailable. Ask the app owner to enable it.',
+    );
+  }
   if (
     e.code === 'over_request_rate_limit' ||
     e.code === 'over_email_send_rate_limit' ||

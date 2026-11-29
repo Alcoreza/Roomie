@@ -322,6 +322,52 @@ await test('no split stores one share for the payer, so nobody owes anything', a
   assert.equal(w.meralco_billing, null);
 });
 
+await test('"other" expenses need a description, and only they keep one', async () => {
+  // Only the payer is in the split, so these expenses leave the balances unchanged.
+  const other = (cat, description) =>
+    asA(`select * from public.create_expense($1,$2,$3,null,'equal',150,now(),$4,null,null,$5,$6)`, [
+      room.id,
+      members.A,
+      cat,
+      [members.A],
+      randomUUID(),
+      description,
+    ]);
+  const v = (match) => ({ hint: 'validation', match });
+  await fails(other('other', null), v(/Describe what/));
+  await fails(other('other', '   '), v(/Describe what/));
+  await fails(other('other', 'x'), v(/at least 2/));
+  await fails(other('other', 'd'.repeat(61)), v(/60 characters/));
+  // Calls written before the description existed still fail for "other" (default null).
+  await fails(
+    asA(`select public.create_expense($1,$2,'other',null,'equal',150,now(),$3,null,null,$4)`, [
+      room.id,
+      members.A,
+      [members.A],
+      randomUUID(),
+    ]),
+    v(/Describe what/),
+  );
+  const [e] = await other('other', '  Dish \n soap  ');
+  assert.equal(e.description, 'Dish soap');
+  // A description sent with any other category is dropped.
+  const [g] = await other('groceries', 'Rice');
+  assert.equal(g.description, null);
+  // The ledger stays read-only: a description can't be changed afterwards.
+  await fails(asA(`update public.expenses set description = 'Changed' where id = $1`, [e.id]), {
+    match: /permission denied/,
+  });
+  await fails(
+    anon(`select public.create_expense($1,$2,'other',null,'equal',150,now(),$3,null,null,$4,'x')`, [
+      room.id,
+      members.A,
+      [members.A],
+      randomUUID(),
+    ]),
+    { match: /permission denied/ },
+  );
+});
+
 await test('balances are netted per pair', async () => {
   // Meralco: B and D owe A 33.33 each. Water: B owes A 2.50. Internet: B owes A 1.00.
   assert.deepEqual(await balances(), { 'B>A': 3683, 'D>A': 3333 });
@@ -392,6 +438,24 @@ await test('the ledger is append-only, even for the database owner', async () =>
   await fails(db.query(`update public.activity_events set type = 'room_created'`), {
     match: /can't be changed/,
   });
+  await fails(db.query(`delete from public.expenses where id = $1`, [e1.id]), {
+    match: /can't be changed/,
+  });
+  await fails(
+    db.query(`delete from public.settlements where id = (
+      select id from public.settlements order by created_at limit 1
+    )`),
+    { match: /can't be changed/ },
+  );
+  await fails(db.query(`delete from public.expense_shares where expense_id = $1`, [e1.id]), {
+    match: /can't be changed/,
+  });
+  await fails(
+    db.query(`delete from public.activity_events where id = (
+      select id from public.activity_events order by created_at limit 1
+    )`),
+    { match: /can't be changed/ },
+  );
 });
 
 await test('expense shares must add up to the amount (checked at commit)', async () => {
@@ -400,7 +464,7 @@ await test('expense shares must add up to the amount (checked at commit)', async
       await tx.query(
         `insert into public.expenses (room_id, payer_member_id, category, split_mode,
            amount_centavos, paid_at, created_by_member_id, idempotency_key)
-         values ($1, $2, 'other', 'equal', 100, now(), $2, gen_random_uuid())`,
+         values ($1, $2, 'water', 'equal', 100, now(), $2, gen_random_uuid())`,
         [room.id, members.A],
       );
     }),
@@ -480,6 +544,181 @@ await test('join codes use every allowed character about equally', async () => {
   assert.equal(Object.keys(counts).length, 31);
   const expected = 18000 / 31;
   for (const n of Object.values(counts)) assert.ok(Math.abs(n - expected) < expected * 0.25);
+});
+
+// ---- Payment reminders ----------------------------------------------------------------------
+
+const service = (sql, params) => as('service_role', { role: 'service_role' }, sql, params);
+const tokenFor = (n) => `ExponentPushToken[test-token-${n}-aaaaaaaa]`;
+const R = {};
+
+await test('reminders: setup a room where Fe owes Eli', async () => {
+  R.eli = await signUp('eli@example.com', 'Eli');
+  R.fe = await signUp('fe@example.com', 'Fe');
+  R.gio = await signUp('gio@example.com', 'Gio');
+  R.asEli = signedIn(R.eli);
+  R.asFe = signedIn(R.fe);
+  R.asGio = signedIn(R.gio);
+  [R.room] = await R.asEli(`select * from public.create_room($1)`, ['Unit 7C']);
+  const [inv] = await R.asEli(`select * from public.get_room_invite($1)`, [R.room.id]);
+  await R.asFe(`select * from public.join_room($1)`, [inv.code]);
+  await R.asGio(`select * from public.join_room($1)`, [inv.code]);
+  const m = await R.asEli(`select id, user_id from public.room_members where room_id = $1`, [
+    R.room.id,
+  ]);
+  R.eliM = m.find((x) => x.user_id === R.eli.id).id;
+  R.feM = m.find((x) => x.user_id === R.fe.id).id;
+  R.gioM = m.find((x) => x.user_id === R.gio.id).id;
+  // Eli paid 900 for Eli + Fe: Fe owes Eli 450. Gio owes nobody.
+  await R.asEli(
+    `select * from public.create_expense($1,$2,'water',null,'equal',90000,now(),$3,null,null,$4)`,
+    [R.room.id, R.eliM, [R.eliM, R.feM], randomUUID()],
+  );
+});
+
+await test('push tokens: only valid Expo tokens, stored privately', async () => {
+  await fails(R.asFe(`select public.register_push_token($1, 'android')`, ['not-a-token']), {
+    hint: 'validation',
+  });
+  await fails(R.asFe(`select public.register_push_token($1, 'windows')`, [tokenFor(1)]), {
+    hint: 'validation',
+  });
+  await R.asFe(`select public.register_push_token($1, 'android')`, [tokenFor(1)]);
+  await fails(R.asFe(`select * from private.push_tokens`));
+  await fails(R.asEli(`select * from private.payment_reminders`));
+  await fails(anon(`select public.register_push_token($1, 'android')`, [tokenFor(9)]));
+});
+
+await test('a token moves to whoever signs in on that phone', async () => {
+  await R.asGio(`select public.register_push_token($1, 'android')`, [tokenFor(2)]);
+  await R.asFe(`select public.register_push_token($1, 'android')`, [tokenFor(2)]);
+  const rows = (
+    await db.query(`select user_id from private.push_tokens where token = $1`, [tokenFor(2)])
+  ).rows;
+  assert.deepEqual(
+    rows.map((r) => r.user_id),
+    [R.fe.id],
+  );
+  // Gio can't remove Fe's token.
+  await R.asGio(`select public.unregister_push_token($1)`, [tokenFor(2)]);
+  assert.equal(
+    (await db.query(`select 1 from private.push_tokens where token = $1`, [tokenFor(2)])).rows
+      .length,
+    1,
+  );
+  await R.asFe(`select public.unregister_push_token($1)`, [tokenFor(2)]);
+  assert.equal(
+    (await db.query(`select 1 from private.push_tokens where token = $1`, [tokenFor(2)])).rows
+      .length,
+    0,
+  );
+});
+
+await test('reminders: only to someone who owes you, and never to yourself', async () => {
+  const [none] = await R.asEli(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.gioM,
+  ]);
+  assert.equal(none.status, 'nothing_owed');
+  // Fe owes Eli, not the other way round.
+  const [back] = await R.asFe(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.eliM,
+  ]);
+  assert.equal(back.status, 'nothing_owed');
+  await fails(R.asEli(`select * from public.create_payment_reminder($1,$2)`, [R.room.id, R.eliM]), {
+    hint: 'validation',
+  });
+  await fails(
+    R.asEli(`select * from public.create_payment_reminder($1,$2)`, [R.room.id, members.A]),
+    {
+      hint: 'validation',
+    },
+  );
+  // Outsiders get not_found.
+  await fails(asA(`select * from public.create_payment_reminder($1,$2)`, [R.room.id, R.feM]), {
+    hint: 'not_found',
+  });
+  await fails(anon(`select * from public.create_payment_reminder($1,$2)`, [R.room.id, R.feM]));
+});
+
+await test('reminders: muted people are unreachable', async () => {
+  await R.asFe(`select public.set_reminders_muted(true)`);
+  const [s] = await R.asFe(`select * from public.get_notification_settings()`);
+  assert.equal(s.reminders_muted, true);
+  const [r] = await R.asEli(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.feM,
+  ]);
+  assert.equal(r.status, 'unreachable');
+  await R.asFe(`select public.set_reminders_muted(false)`);
+});
+
+await test('reminders: sent once, then a 20 hour cooldown per pair', async () => {
+  const [r] = await R.asEli(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.feM,
+  ]);
+  assert.equal(r.status, 'ok');
+  assert.ok(r.reminder_id);
+  R.reminderId = r.reminder_id;
+  const [again] = await R.asEli(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.feM,
+  ]);
+  assert.equal(again.status, 'cooldown');
+  const hours = (new Date(again.next_allowed_at) - Date.now()) / 3600e3;
+  assert.ok(hours > 19.9 && hours <= 20);
+  const cds = await R.asEli(`select * from public.get_reminder_cooldowns($1)`, [R.room.id]);
+  assert.deepEqual(
+    cds.map((c) => c.to_member_id),
+    [R.feM],
+  );
+  assert.deepEqual(
+    await R.asFe(`select * from public.get_reminder_cooldowns($1)`, [R.room.id]),
+    [],
+  );
+});
+
+await test('only the Edge Function role can claim a reminder, and only once', async () => {
+  await fails(R.asEli(`select * from public.claim_payment_reminder($1)`, [R.reminderId]));
+  await fails(R.asFe(`select * from public.forget_push_tokens($1)`, [[tokenFor(1)]]));
+  await fails(R.asEli(`select * from public.release_payment_reminder($1)`, [R.reminderId]));
+  const [c] = await service(`select * from public.claim_payment_reminder($1)`, [R.reminderId]);
+  assert.deepEqual(c.tokens, [tokenFor(1)]);
+  assert.equal(c.sender_name, 'Eli');
+  assert.equal(c.room_name, 'Unit 7C');
+  assert.equal(Number(c.amount_centavos), 45000);
+  assert.deepEqual(
+    await service(`select * from public.claim_payment_reminder($1)`, [R.reminderId]),
+    [],
+  );
+});
+
+await test('a failed delivery releases the cooldown; dead tokens are forgotten', async () => {
+  await service(`select public.release_payment_reminder($1)`, [R.reminderId]);
+  assert.deepEqual(
+    await R.asEli(`select * from public.get_reminder_cooldowns($1)`, [R.room.id]),
+    [],
+  );
+  await service(`select public.forget_push_tokens($1)`, [[tokenFor(1)]]);
+  const [r] = await R.asEli(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.feM,
+  ]);
+  assert.equal(r.status, 'unreachable');
+});
+
+await test('reminders: at most 10 per sender per hour', async () => {
+  await db.query(
+    `insert into private.payment_reminders (room_id, from_member_id, to_member_id, sender_user_id, amount_centavos, created_at)
+     select $1, $2, $3, $4, 100, now() - interval '30 minutes' from generate_series(1, 10)`,
+    [R.room.id, R.eliM, R.gioM, R.eli.id],
+  );
+  await R.asFe(`select public.register_push_token($1, 'ios')`, [tokenFor(3)]);
+  await fails(R.asEli(`select * from public.create_payment_reminder($1,$2)`, [R.room.id, R.feM]), {
+    hint: 'rate_limited',
+  });
 });
 
 await test('RLS is on everywhere and API roles have no write grants', async () => {

@@ -17,13 +17,13 @@ import {
 } from '@/components/ui';
 import { formatPHP } from '@/domain/money';
 import type { ID } from '@/domain/models';
+import { formatRelative } from '@/utils/dates';
 import { spacing, useColors } from '@/theme';
 
 import { ActivityList } from '../activity/ActivityList';
-import { BalanceSummaryCard } from '../balances/BalanceSummaryCard';
-import { useMonthSummary } from '../expenses/hooks';
-import { AddMeralcoButton, LatestMeralcoCard } from '../expenses/LatestMeralcoCard';
+import { useLatestMeralco } from '../expenses/hooks';
 import { useMemberDirectory, useRoom } from './hooks';
+import { RoomOverviewCard } from './RoomOverviewCard';
 
 export function HomeScreen({ roomId }: { roomId: ID }) {
   const router = useRouter();
@@ -31,7 +31,7 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
   const queryClient = useQueryClient();
   const room = useRoom(roomId);
   const { directory } = useMemberDirectory(roomId);
-  const month = useMonthSummary(roomId, directory?.current?.id);
+  const latestMeralco = useLatestMeralco(roomId);
   const [refreshing, setRefreshing] = useState(false);
 
   const refresh = async () => {
@@ -40,11 +40,16 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
     setRefreshing(false);
   };
 
-  const stats = [
-    { label: 'Room total', value: month.summary?.totalCentavos },
-    { label: 'Meralco', value: month.summary?.meralcoCentavos },
-    { label: 'Your share', value: month.summary?.myShareCentavos },
-  ];
+  const latest = latestMeralco.data;
+  const meralcoSubtitle = latestMeralco.isPending
+    ? undefined
+    : latest
+      ? `Last ${latest.meralcoBilling === 'postpaid' ? 'bill' : 'load'} ${formatPHP(latest.amountCentavos)} by ${
+          latest.payerMemberId === directory?.current?.id
+            ? 'you'
+            : (directory?.nameOf(latest.payerMemberId) ?? 'someone')
+        }, ${formatRelative(latest.paidAt).toLowerCase()}`
+      : 'Track loads and bills';
 
   return (
     <Screen edgeTop refreshing={refreshing} onRefresh={refresh} testID="home-screen">
@@ -71,57 +76,21 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
         <Rumi size={72} interactive />
       </View>
 
-      <LatestMeralcoCard roomId={roomId} />
-      <AddMeralcoButton />
-
-      <SectionHeader title="This month" />
-      <Card padded={false} testID="month-summary">
-        <View style={styles.statRow}>
-          {stats.map((stat, index) => (
-            <View
-              key={stat.label}
-              style={[
-                styles.stat,
-                index > 0
-                  ? { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.separator }
-                  : null,
-              ]}
-              accessible
-              accessibilityLabel={
-                stat.value === undefined
-                  ? `${stat.label}: loading`
-                  : `${stat.label}: ${formatPHP(stat.value)}`
-              }>
-              <AppText variant="caption" tone="secondary" numberOfLines={1}>
-                {stat.label}
-              </AppText>
-              {stat.value === undefined ? (
-                <SkeletonBlock width="80%" height={20} />
-              ) : (
-                <AppText variant="headline" numeric numberOfLines={1} adjustsFontSizeToFit>
-                  {formatPHP(stat.value)}
-                </AppText>
-              )}
-            </View>
-          ))}
-        </View>
-      </Card>
-
-      <SectionHeader
-        title="Your balance"
-        action={<Button title="See all" variant="ghost" onPress={() => router.push('/balances')} />}
-      />
-      <BalanceSummaryCard
-        roomId={roomId}
-        memberId={directory?.current?.id}
-        onPress={() => router.push('/balances')}
-      />
+      <RoomOverviewCard roomId={roomId} directory={directory} />
 
       <Card padded={false}>
+        <ListRow
+          title="Meralco"
+          subtitle={meralcoSubtitle}
+          leading={<Icon name="bolt" size={20} color={colors.primary} />}
+          onPress={() => router.push('/meralco')}
+          testID="home-meralco"
+        />
         <ListRow
           title="Add expense"
           leading={<Icon name="add" size={20} color={colors.primary} />}
           onPress={() => router.push('/expenses/new')}
+          divider
         />
         <ListRow
           title="Record payment"
@@ -139,7 +108,7 @@ export function HomeScreen({ roomId }: { roomId: ID }) {
 
       <SectionHeader
         title="Recent activity"
-        action={<Button title="History" variant="ghost" onPress={() => router.push('/history')} />}
+        action={<Button title="See all" variant="ghost" onPress={() => router.push('/activity')} />}
       />
       <ActivityList roomId={roomId} limit={5} />
     </Screen>
@@ -150,6 +119,4 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
   flex: { flex: 1, gap: spacing.xs },
   members: { flexDirection: 'row' },
-  statRow: { flexDirection: 'row' },
-  stat: { flex: 1, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.sm, gap: 4 },
 });

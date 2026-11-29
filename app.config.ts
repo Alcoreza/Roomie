@@ -1,6 +1,19 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
+ * Push reminders (expo-notifications) need two values that are not secrets:
+ * - EAS project ID: from `npx eas-cli@latest init`. Set EAS_PROJECT_ID, or paste it here.
+ * - Firebase config for Android: `google-services.json` in the project root, or the path in
+ *   GOOGLE_SERVICES_JSON (an EAS "file" environment variable on EAS Build).
+ */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { existsSync } = require('fs') as { existsSync: (path: string) => boolean };
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? '7fda790c-2c11-4316-9be3-4896b4b7976e';
+const GOOGLE_SERVICES_FILE =
+  process.env.GOOGLE_SERVICES_JSON ??
+  (existsSync('./google-services.json') ? './google-services.json' : undefined);
+
+/**
  * App configuration. Only values that are safe to ship inside a mobile bundle
  * belong here or in EXPO_PUBLIC_* variables (see src/config/env.ts).
  */
@@ -8,6 +21,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'MyRoomie',
   slug: 'myroomie',
+  // EAS account that owns the project (expo.dev/accounts/alcordev/projects/myroomie).
+  owner: 'alcordev',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -32,8 +47,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     // Android 14+ predictive Back: users see where Back will take them.
     predictiveBackGestureEnabled: true,
-    // The prototype needs no device permissions. Keep this list empty until a feature needs one.
-    permissions: [],
+    // Only what a feature needs. POST_NOTIFICATIONS: payment reminders (Android 13+ asks first).
+    permissions: ['android.permission.POST_NOTIFICATIONS'],
+    ...(GOOGLE_SERVICES_FILE ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
   },
   web: {
     output: 'single',
@@ -52,7 +68,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     '@react-native-community/datetimepicker',
     // Stores the Supabase sign-in session on the device (src/data/supabase/client.ts).
     'expo-sqlite',
+    // Payment reminders (src/features/notifications).
+    ['expo-notifications', { color: '#4C6EA8', defaultChannel: 'reminders' }],
   ],
+  extra: {
+    ...config.extra,
+    ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
+  },
   experiments: {
     typedRoutes: true,
     reactCompiler: true,

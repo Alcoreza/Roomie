@@ -50,6 +50,11 @@ export const colors = {
   /** Secondary text on the hero panel (tinted from the hue, not grey; ≥6:1). */
   onHeroMuted: '#C9D6EC',
   heroChip: 'rgba(255, 255, 255, 0.14)',
+  /**
+   * Calendar day tints, lightest to strongest, from the primary hue. Day numbers stay `text`
+   * on every step (all pairs above 7:1).
+   */
+  heat: ['#E8EEF8', '#CFDCF1', '#B3C7E8'] as const,
   /** Neutral fill for secondary buttons and quiet controls. */
   fill: '#EEF1F5',
   category: {

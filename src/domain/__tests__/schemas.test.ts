@@ -36,6 +36,20 @@ describe('expenseFormSchema', () => {
     expect(result.error?.issues[0]?.message).toBe(message);
   });
 
+  it('requires a description for "other" and drops it for other categories', () => {
+    const other = { ...validExpense, category: 'other' as const, meralcoBilling: undefined };
+    const missing = expenseFormSchema.safeParse({ ...other, description: '   ' });
+    expect(missing.success).toBe(false);
+    expect(missing.error?.issues[0]?.path).toEqual(['description']);
+    expect(expenseFormSchema.safeParse({ ...other, description: 'x' }).success).toBe(false);
+    expect(expenseFormSchema.parse({ ...other, description: ' Dish  soap ' }).description).toBe(
+      'Dish soap',
+    );
+    expect(expenseFormSchema.parse({ ...validExpense, description: 'Rice' }).description).toBe(
+      undefined,
+    );
+  });
+
   it('requires the payer to be in the split', () => {
     const result = expenseFormSchema.safeParse({
       ...validExpense,

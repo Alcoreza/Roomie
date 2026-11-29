@@ -80,8 +80,9 @@ Boundaries (ESLint enforces part of this):
    log and helper functions. `authenticated` has `USAGE` on it only so RLS can call
    `private.my_room_ids()`; every other private function has `EXECUTE` revoked.
 7. **Ledger is append-only.** Triggers allow only active → voided on `expenses` and
-   `settlements`; `expense_shares` and `activity_events` can never be updated. A deferred
-   constraint trigger checks that shares add up to the expense amount and include the payer.
+   `settlements`; ledger rows cannot be deleted, and `expense_shares` and `activity_events`
+   cannot be updated. A deferred constraint trigger checks that shares add up to the expense
+   amount and include the payer.
 8. **Composite foreign keys** `(room_id, member_id)` make it impossible for a record to point
    at a member of another room.
 9. **Non-members get `not_found`, not `forbidden`**, so room IDs can't be probed.
@@ -105,20 +106,26 @@ Migrations (apply in order):
 
 - `supabase/migrations/20261128103539_initial_schema.sql`: everything below.
 - `supabase/migrations/20261128105348_add_foreign_key_indexes.sql`: covering FK indexes.
+- `supabase/migrations/20261128112123_enforce_ledger_delete_protection.sql`: prevents even a
+  privileged database session from deleting append-only ledger history.
+- `supabase/migrations/20261128142320_other_expense_description.sql`: `expenses.description`
+  (required for "other") and `create_expense(..., p_description text default null)`.
+- `supabase/migrations/20261129070000_payment_reminders.sql`: push tokens, mute setting and
+  the reminder log (all in `private`), plus the reminder RPCs. See "Payment reminders" below.
 
 ### Tables
 
-| Table                     | Key columns                                                                                                                                                                                                  | Notes                                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `public.profiles`         | `id` (= `auth.users.id`), `display_name`                                                                                                                                                                     | Created by trigger `on_auth_user_created`. Readable by its owner only. Email stays in `auth.users`. |
-| `public.rooms`            | `id`, `name` (2–60), `owner_user_id`, `created_at`                                                                                                                                                           | `owner_user_id` is the creator; the owner _role_ lives in `room_members`.                           |
-| `public.room_members`     | `id`, `room_id`, `user_id`, `display_name` (snapshot), `role` owner/member, `status` active/left/removed, `joined_at`                                                                                        | One active membership per person per room; one active owner per room.                               |
-| `public.expenses`         | `id`, `room_id`, `payer_member_id`, `category`, `meralco_billing`, `split_mode`, `amount_centavos`, `paid_at`, `note`, `external_reference`, `status`, `created_by_member_id`, `voided_*`, `idempotency_key` | Unique `(created_by_member_id, idempotency_key)`.                                                   |
-| `public.expense_shares`   | `(expense_id, member_id)`, `room_id`, `amount_centavos`                                                                                                                                                      | Snapshot at creation; never recalculated.                                                           |
-| `public.settlements`      | `id`, `room_id`, `from_member_id`, `to_member_id`, `amount_centavos`, `method`, `paid_at`, `note`, `status`, `created_by_member_id`, `voided_*`, `idempotency_key`                                           | A payment from → to.                                                                                |
-| `public.activity_events`  | `id`, `room_id`, `actor_member_id`, `type`, `entity_id`, `amount_centavos`, `category`, `counterpart_member_id`, `created_at`                                                                                | Feed rows; metadata is a safe snapshot.                                                             |
-| `private.room_invites`    | `room_id` (PK), `code` (unique), `expires_at`, `max_uses`, `use_count`                                                                                                                                       | One current code per room. Plain text on purpose: members re-view and share it.                     |
-| `private.invite_attempts` | `user_id`, `attempted_at`                                                                                                                                                                                    | Failed code lookups, for the rate limit.                                                            |
+| Table                     | Key columns                                                                                                                                                                                                                 | Notes                                                                                               |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `public.profiles`         | `id` (= `auth.users.id`), `display_name`                                                                                                                                                                                    | Created by trigger `on_auth_user_created`. Readable by its owner only. Email stays in `auth.users`. |
+| `public.rooms`            | `id`, `name` (2–60), `owner_user_id`, `created_at`                                                                                                                                                                          | `owner_user_id` is the creator; the owner _role_ lives in `room_members`.                           |
+| `public.room_members`     | `id`, `room_id`, `user_id`, `display_name` (snapshot), `role` owner/member, `status` active/left/removed, `joined_at`                                                                                                       | One active membership per person per room; one active owner per room.                               |
+| `public.expenses`         | `id`, `room_id`, `payer_member_id`, `category`, `meralco_billing`, `split_mode`, `amount_centavos`, `paid_at`, `description`, `note`, `external_reference`, `status`, `created_by_member_id`, `voided_*`, `idempotency_key` | Unique `(created_by_member_id, idempotency_key)`.                                                   |
+| `public.expense_shares`   | `(expense_id, member_id)`, `room_id`, `amount_centavos`                                                                                                                                                                     | Snapshot at creation; never recalculated.                                                           |
+| `public.settlements`      | `id`, `room_id`, `from_member_id`, `to_member_id`, `amount_centavos`, `method`, `paid_at`, `note`, `status`, `created_by_member_id`, `voided_*`, `idempotency_key`                                                          | A payment from → to.                                                                                |
+| `public.activity_events`  | `id`, `room_id`, `actor_member_id`, `type`, `entity_id`, `amount_centavos`, `category`, `counterpart_member_id`, `created_at`                                                                                               | Feed rows; metadata is a safe snapshot.                                                             |
+| `private.room_invites`    | `room_id` (PK), `code` (unique), `expires_at`, `max_uses`, `use_count`                                                                                                                                                      | One current code per room. Plain text on purpose: members re-view and share it.                     |
+| `private.invite_attempts` | `user_id`, `attempted_at`                                                                                                                                                                                                   | Failed code lookups, for the rate limit.                                                            |
 
 Enumerations (Postgres `check` constraints, mirrored in `src/domain/models.ts`):
 
@@ -132,22 +139,49 @@ Enumerations (Postgres `check` constraints, mirrored in `src/domain/models.ts`):
 
 ### RPC functions (callable by `authenticated` only)
 
-| Function                                                                                                                                                                                             | Returns                                                           | Rules                                                                  |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `create_room(p_name)`                                                                                                                                                                                | `rooms` row                                                       | Caller becomes owner; first join code issued; `room_created` activity. |
-| `preview_invite(p_code)`                                                                                                                                                                             | `status, room_id, room_name, active_member_count, already_member` | Does not join.                                                         |
-| `join_room(p_code)`                                                                                                                                                                                  | `status, room_id, room_name, owner_user_id, created_at`           | Joining a room you're already in returns it without using the code.    |
-| `get_room_invite(p_room_id)`                                                                                                                                                                         | `room_id, code, expires_at, max_uses, use_count`                  | Any active member.                                                     |
-| `regenerate_room_invite(p_room_id)`                                                                                                                                                                  | same                                                              | Owner only; old code stops working immediately.                        |
-| `create_expense(p_room_id, p_payer_member_id, p_category, p_meralco_billing, p_split_mode, p_amount_centavos, p_paid_at, p_participant_member_ids, p_note, p_external_reference, p_idempotency_key)` | `expenses` row (no shares; read them back)                        | See product rules.                                                     |
-| `void_expense(p_expense_id)`                                                                                                                                                                         | void                                                              | Owner only. Voiding twice is a no-op.                                  |
-| `create_settlement(p_room_id, p_from_member_id, p_to_member_id, p_amount_centavos, p_method, p_paid_at, p_note, p_idempotency_key)`                                                                  | `settlements` row                                                 | Can't exceed what is owed. Locks the room row.                         |
-| `void_settlement(p_settlement_id)`                                                                                                                                                                   | void                                                              | Owner only.                                                            |
-| `get_room_balances(p_room_id)`                                                                                                                                                                       | `debtor_member_id, creditor_member_id, amount_centavos`           | Members only.                                                          |
+| Function                                                                                                                                                                                                            | Returns                                                           | Rules                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `create_room(p_name)`                                                                                                                                                                                               | `rooms` row                                                       | Caller becomes owner; first join code issued; `room_created` activity. |
+| `preview_invite(p_code)`                                                                                                                                                                                            | `status, room_id, room_name, active_member_count, already_member` | Does not join.                                                         |
+| `join_room(p_code)`                                                                                                                                                                                                 | `status, room_id, room_name, owner_user_id, created_at`           | Joining a room you're already in returns it without using the code.    |
+| `get_room_invite(p_room_id)`                                                                                                                                                                                        | `room_id, code, expires_at, max_uses, use_count`                  | Any active member.                                                     |
+| `regenerate_room_invite(p_room_id)`                                                                                                                                                                                 | same                                                              | Owner only; old code stops working immediately.                        |
+| `create_expense(p_room_id, p_payer_member_id, p_category, p_meralco_billing, p_split_mode, p_amount_centavos, p_paid_at, p_participant_member_ids, p_note, p_external_reference, p_idempotency_key, p_description)` | `expenses` row (no shares; read them back)                        | See product rules.                                                     |
+| `void_expense(p_expense_id)`                                                                                                                                                                                        | void                                                              | Owner only. Voiding twice is a no-op.                                  |
+| `create_settlement(p_room_id, p_from_member_id, p_to_member_id, p_amount_centavos, p_method, p_paid_at, p_note, p_idempotency_key)`                                                                                 | `settlements` row                                                 | Can't exceed what is owed. Locks the room row.                         |
+| `void_settlement(p_settlement_id)`                                                                                                                                                                                  | void                                                              | Owner only.                                                            |
+| `get_room_balances(p_room_id)`                                                                                                                                                                                      | `debtor_member_id, creditor_member_id, amount_centavos`           | Members only.                                                          |
 
 `preview_invite` / `join_room` **return** a `status` (`ok`, `invalid_code`,
 `expired_code`, `used_up`, `rate_limited`) instead of raising, so the failed-attempt record
 is not rolled back.
+
+### Payment reminders (manual push, no automatic reminders)
+
+The person who is owed money taps **Remind** on a Balances card. The debtor gets a push:
+title = room name, body = "Ana reminded you about ₱450.00". Tapping it opens Balances.
+
+| Piece                                                                                        | Who can call               | What it does                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `private.push_tokens` (token PK, user_id, platform)                                          | nobody (RLS on, no grants) | Expo push tokens. A token re-registered by another account moves to it. Max 10 per person.                                                                                      |
+| `private.notification_settings` (user_id, reminders_muted)                                   | nobody                     | Mute switch in Settings.                                                                                                                                                        |
+| `private.payment_reminders`                                                                  | nobody                     | Log for cooldown and rate limit; `dispatched_at` set when sent.                                                                                                                 |
+| `register_push_token(p_token, p_platform)` / `unregister_push_token`                         | authenticated              | Caller's own token only. Token must match `ExponentPushToken[...]`. Sign-out unregisters first.                                                                                 |
+| `get_notification_settings()` / `set_reminders_muted(p_muted)`                               | authenticated              | Caller's own setting.                                                                                                                                                           |
+| `get_reminder_cooldowns(p_room_id)`                                                          | authenticated (members)    | `to_member_id, next_allowed_at` for the caller's recent reminders ("Reminded" state).                                                                                           |
+| `create_payment_reminder(p_room_id, p_to_member_id)`                                         | authenticated (members)    | Returns `status`: `ok`, `cooldown` (20 h per pair), `nothing_owed`, `unreachable` (muted / no phone). Raises `rate_limited` above 10 per sender per hour. Never returns tokens. |
+| `claim_payment_reminder(id)` / `release_payment_reminder(id)` / `forget_push_tokens(text[])` | **service_role only**      | Used by the Edge Function: read tokens for one fresh, unsent reminder (once); undo a failed send; drop `DeviceNotRegistered` tokens.                                            |
+
+Edge Function `supabase/functions/send-reminder` (Deno, `verify_jwt` on): calls
+`create_payment_reminder` **with the caller's JWT** (so the database decides), then uses the
+secret key only for `claim_payment_reminder`, sends through `https://exp.host/--/api/v2/push/send`
+(optional `EXPO_ACCESS_TOKEN` secret for Expo enhanced push security) and releases the reminder
+if nothing was delivered. Errors come back as `{ code, message }` with a `RepositoryErrorCode`.
+
+App side: `src/features/notifications` (`push.native.ts` wraps expo-notifications; `push.ts`
+is the web no-op). Permission is never requested at launch: a one-time soft card on Balances
+("Get reminders from roommates") or the Settings switch asks first. The Android channel is
+`reminders`.
 
 ### Error convention
 
@@ -172,6 +206,8 @@ Decided by the person (see the decision log). Change them only when the person a
 3. `split_mode = none` ("no split", a prepaid Meralco turn): one share for the payer, so
    nobody owes anything.
 4. Meralco expenses need `prepaid` or `postpaid`. **Postpaid can't be `none`.**
+   4a. **"Other" expenses need a description** (what it was for, 2–60 characters). Every other
+   category stores no description (a sent one is dropped). The app shows it as the title.
 5. `paid_at` can't be more than 5 minutes in the future or before 2000-01-01.
 6. **Payments can't be more than what the sender currently owes the receiver** (overpayments
    blocked). Nothing owed → "Nothing is owed between these two right now."
@@ -209,9 +245,12 @@ options: { data: { display_name } } })`.
    whether or not the email was already registered (no account enumeration).
 4. Sign in → `signInWithPassword` → load profile → `User { id, displayName, email }`.
 5. At launch `SessionProvider` calls `auth.restoreSession()`: saved session → `getUser()`
-   check with the server (revoked → local sign-out; offline → stay signed in). The splash
-   stays up meanwhile. `onSessionEnded` signs the app out when Supabase emits `SIGNED_OUT`.
-6. Password rules: min 8, at least one letter and one digit (Zod in `src/domain/schemas.ts`
+   check with the server (revoked → local sign-out; offline → use only the saved display-only
+   session fields and stay signed in). The splash stays up meanwhile. `onSessionEnded` signs
+   the app out when Supabase emits `SIGNED_OUT`.
+6. Sign-out uses Supabase's `local` scope: it clears this device first and does not
+   unexpectedly revoke sessions on every other device.
+7. Password rules: min 8, at least one letter and one digit (Zod in `src/domain/schemas.ts`
    and the Auth setting must match).
 
 ### Create and join a room
@@ -223,7 +262,8 @@ options: { data: { display_name } } })`.
 
 ### Record an expense
 
-1. Form validates with `expenseFormSchema` (UX only).
+1. Form validates with `expenseFormSchema` (UX only). Choosing "Other" asks "What was it for?"
+   (`p_description`); the adapter sends that parameter only for "other".
 2. `create_expense` re-checks everything, computes shares, inserts expense + shares +
    `expense_created` in one transaction. The adapter reads the expense back with its shares.
 3. The feature hook calls `invalidateLedger()` so expenses, settlements, balances and
@@ -239,6 +279,12 @@ options: { data: { display_name } } })`.
 
 Owner only → `void_expense` / `void_settlement` → status voided + `*_voided` activity →
 `invalidateLedger()`.
+
+### Screens built only from reads
+
+Home's overview, the Meralco page (`/meralco`) and the Activity tab (list, calendar, filters,
+month totals) are computed on the device from the reads below. They need no extra tables,
+functions or grants. Any future server-side summary must keep the same member-only RLS.
 
 ### Reads (all through RLS)
 
@@ -321,13 +367,15 @@ authenticated`, then `grant select ... to authenticated` only if members should 
 
 ```bash
 npm run test:db                 # database security tests (no Docker)
+npm run test:db:live-anon       # read-only live check: public key cannot read or write
 npm run check                   # typecheck + lint + Prettier + Jest + database tests
 npm run db:new -- <name>        # new migration file
 npx supabase migration list --remote
 npx supabase db push --remote --dry-run
 npm run db:push -- --yes        # apply to the linked hosted project (ask first)
 npx supabase db advisors --remote --type all --level info
-npx expo start                  # run the app (Expo Go)
+npx supabase functions deploy send-reminder   # deploy the Edge Function (ask first)
+npx expo start                  # run the app (Expo Go; push needs a development or APK build)
 ```
 
 Docker is installed but usually not running, so `supabase start` / `supabase test db` are

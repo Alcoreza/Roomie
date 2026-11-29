@@ -10,7 +10,8 @@ Expo (SDK 58) + React Native + TypeScript strict + Expo Router.
 Routes (src/app)          thin: read params, render a feature screen
   -> Features (src/features)  screens, hooks, TanStack Query
     -> Repository contracts (src/data/contracts)
-      -> Mock repositories now (src/data/mock), HTTP/Supabase later
+      -> Mock repositories (src/data/mock) or Supabase (src/data/supabase),
+         picked by EXPO_PUBLIC_DATA_MODE
 ```
 
 - Server-like state: TanStack Query. Forms: React Hook Form + Zod. Session: a small React context.

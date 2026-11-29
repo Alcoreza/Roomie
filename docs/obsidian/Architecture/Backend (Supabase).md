@@ -1,11 +1,13 @@
 ---
 tags: [architecture, backend, security]
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Backend (Supabase)
 
-Schema: `supabase/migrations/20261128103539_initial_schema.sql`.
+Schema: the ordered SQL files under `supabase/migrations/`. The initial schema is followed by
+foreign-key indexes, trigger protection that prevents privileged deletion of ledger history,
+and `expenses.description` (required for the "other" category, 2–60 characters).
 Tests: `supabase/tests/database.test.mjs` (`npm run test:db`, in-memory Postgres, no Docker).
 Hosted: linked with `npx supabase link`; apply new migrations with `npm run db:push`.
 The Supabase advisor warns that signed-in users can run the 10 `SECURITY DEFINER` RPCs. That
@@ -63,9 +65,14 @@ Errors use SQLSTATE `P0001` with `hint` = the app's `RepositoryErrorCode`.
 
 ## Auth settings for the hosted project (set in the dashboard)
 
-Local `supabase/config.jsonc` already has these; the hosted project needs them set by hand:
+Local `supabase/config.jsonc` already has these; the hosted project needs them set by hand.
+The current hosted-development setting intentionally differs where noted:
 
-- Email confirmations on; secure password change on.
+- **Development only:** email/password authentication is enabled, but **Confirm email is
+  currently off** so account creation can be tested without the hosted provider's restricted
+  email service.
+- **Before public release:** configure custom SMTP, turn Confirm email back on, and verify the
+  complete confirmation-link flow. Secure password change should remain on.
 - Minimum password length 8, letters and digits.
 - Anonymous sign-ins off. Manual linking off.
 - Leaked password protection on (paid plans).
@@ -88,8 +95,9 @@ Local `supabase/config.jsonc` already has these; the hosted project needs them s
   `.env.local` (git-ignored). `src/config/env.ts` refuses to start with a secret key.
 - Saved sign-ins are restored at launch (checked with the server), and the app signs out
   locally when the session ends.
-- Sign-up needs email confirmation: the Create account screen shows "we sent a confirmation
-  link" and the person signs in after confirming.
+- With the current development setting, sign-up creates a session immediately. In production,
+  after custom SMTP and Confirm email are enabled, the Create account screen will show "we sent
+  a confirmation link" and the person signs in after confirming.
 
 ## Not built yet
 

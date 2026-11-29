@@ -96,6 +96,36 @@ describe('mock backend', () => {
     ).rejects.toMatchObject({ code: 'validation' });
   });
 
+  it('needs a description for "other" expenses and drops it elsewhere', async () => {
+    const { repositories } = await signedInAs('dana@example.com');
+    const base = {
+      roomId: R.narra,
+      payerMemberId: M.dana,
+      splitMode: 'equal' as const,
+      amountCentavos: 5000,
+      paidAt: new Date().toISOString(),
+      participantMemberIds: [M.dana],
+      createdByMemberId: M.dana,
+    };
+    await expect(
+      repositories.expenses.create({ ...base, category: 'other', idempotencyKey: 'o1' }),
+    ).rejects.toMatchObject({ code: 'validation' });
+    const other = await repositories.expenses.create({
+      ...base,
+      category: 'other',
+      description: '  Dish   soap ',
+      idempotencyKey: 'o2',
+    });
+    expect(other.description).toBe('Dish soap');
+    const water = await repositories.expenses.create({
+      ...base,
+      category: 'water',
+      description: 'Ignored',
+      idempotencyKey: 'o3',
+    });
+    expect(water.description).toBeUndefined();
+  });
+
   it('ignores a duplicate submission with the same idempotency key', async () => {
     const { repositories } = await signedInAs('bea@example.com');
     const input = {

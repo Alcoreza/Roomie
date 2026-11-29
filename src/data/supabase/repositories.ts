@@ -1,9 +1,20 @@
-import type { SupabaseClient, User as AuthUser } from '@supabase/supabase-js';
+import {
+  FunctionsHttpError,
+  type SupabaseClient,
+  type User as AuthUser,
+} from '@supabase/supabase-js';
 
 import type { ID, User } from '@/domain/models';
 import { normalizeJoinCode } from '@/domain/schemas';
 
-import { RepositoryError, type InvitePreview, type Repositories } from '../contracts';
+import {
+  RepositoryError,
+  type InvitePreview,
+  type ReminderResult,
+  type ReminderStatus,
+  type Repositories,
+  type RepositoryErrorCode,
+} from '../contracts';
 import { toRepositoryError, unwrap } from './errors';
 import {
   ACTIVITY_COLUMNS,
@@ -50,6 +61,66 @@ function joinStatusError(status: Exclude<JoinStatus, 'ok'>): RepositoryError {
       );
   }
 }
+
+/**
+ * Builds the minimal user needed while offline. Auth metadata is user-controlled, so it is
+ * cleaned and used for display only; all authorization continues to happen on the server.
+ */
+function userFromSavedSession(authUser: AuthUser): User {
+  const clean = (value: unknown): string =>
+    typeof value === 'string'
+      ? value
+          .replace(/[\u0000-\u001f\u007f]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 40)
+      : '';
+  const metadataName = clean(authUser.user_metadata?.display_name);
+  const email = authUser.email ?? '';
+  const emailName = clean(email.split('@')[0]);
+  const displayName =
+    metadataName.length >= 2 ? metadataName : emailName.length >= 2 ? emailName : 'Roommate';
+  return { id: authUser.id, displayName, email };
+}
+
+const FUNCTION_ERROR_CODES: readonly RepositoryErrorCode[] = [
+  'network',
+  'not_found',
+  'forbidden',
+  'validation',
+  'rate_limited',
+];
+
+/** Edge Function errors carry `{ code, message }` written for people; anything else is generic. */
+async function functionError(error: unknown): Promise<RepositoryError> {
+  if (error instanceof FunctionsHttpError) {
+    try {
+      const body = (await (error.context as Response).json()) as {
+        code?: unknown;
+        message?: unknown;
+      };
+      if (
+        typeof body.code === 'string' &&
+        typeof body.message === 'string' &&
+        (FUNCTION_ERROR_CODES as readonly string[]).includes(body.code)
+      ) {
+        return new RepositoryError(body.code as RepositoryErrorCode, body.message.slice(0, 200));
+      }
+    } catch {
+      // Not JSON: fall through.
+    }
+    return new RepositoryError('validation', 'Something went wrong. Please try again.');
+  }
+  // FunctionsFetchError / FunctionsRelayError: the function could not be reached.
+  return new RepositoryError('network', "We couldn't reach the server. Check your connection.");
+}
+
+const REMINDER_STATUSES: readonly ReminderStatus[] = [
+  'sent',
+  'cooldown',
+  'nothing_owed',
+  'unreachable',
+];
 
 /** Wraps a call so every failure, including thrown fetch errors, is a RepositoryError. */
 async function run<T>(work: () => Promise<T>): Promise<T> {
@@ -125,8 +196,9 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         }),
       signOut: () =>
         run(async () => {
-          const { error } = await client.auth.signOut();
-          // Even if the server can't be reached, the local session is removed.
+          // Local scope clears this device first and only then attempts best-effort server
+          // revocation. It also avoids unexpectedly signing the person out on every device.
+          const { error } = await client.auth.signOut({ scope: 'local' });
           if (error && toRepositoryError(error).code !== 'network') throw error;
         }),
       restoreSession: () =>
@@ -137,8 +209,9 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           const { data: fresh, error } = await client.auth.getUser();
           if (error) {
             if (toRepositoryError(error).code === 'network') {
-              // Offline: keep the person signed in; the server still checks every request.
-              return loadUser(data.session.user).catch(() => null);
+              // Offline: use only saved, display-only session fields. The server will still
+              // validate the token and enforce RLS whenever a request can reach it.
+              return userFromSavedSession(data.session.user);
             }
             await client.auth.signOut({ scope: 'local' });
             return null;
@@ -294,6 +367,9 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
               p_note: input.note ?? null,
               p_external_reference: input.externalReference ?? null,
               p_idempotency_key: input.idempotencyKey,
+              // Sent only for "other", so the other categories keep working against a
+              // database that does not have the description migration yet.
+              ...(input.category === 'other' ? { p_description: input.description ?? null } : {}),
             }),
           ) as ExpenseRow;
           // Read it back with its shares.
@@ -348,6 +424,55 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
             await client.rpc('get_room_balances', { p_room_id: roomId }),
           ) as BalanceRow[];
           return toBalances(rows);
+        }),
+    },
+
+    notifications: {
+      registerDevice: ({ token, platform }) =>
+        run(async () => {
+          unwrap(await client.rpc('register_push_token', { p_token: token, p_platform: platform }));
+        }),
+      unregisterDevice: (token) =>
+        run(async () => {
+          unwrap(await client.rpc('unregister_push_token', { p_token: token }));
+        }),
+      getSettings: () =>
+        run(async () => {
+          const rows = unwrap(await client.rpc('get_notification_settings')) as {
+            reminders_muted: boolean;
+          }[];
+          return { remindersMuted: rows[0]?.reminders_muted ?? false };
+        }),
+      setRemindersMuted: (muted) =>
+        run(async () => {
+          unwrap(await client.rpc('set_reminders_muted', { p_muted: muted }));
+        }),
+      listReminderCooldowns: (roomId) =>
+        run(async () => {
+          const rows = unwrap(
+            await client.rpc('get_reminder_cooldowns', { p_room_id: roomId }),
+          ) as { to_member_id: string; next_allowed_at: string }[];
+          return rows.map((r) => ({
+            toMemberId: r.to_member_id,
+            nextAllowedAt: r.next_allowed_at,
+          }));
+        }),
+      // Sent by the send-reminder Edge Function, which checks every rule in the database first.
+      sendReminder: ({ roomId, toMemberId }) =>
+        run(async () => {
+          const { data, error } = await client.functions.invoke('send-reminder', {
+            body: { roomId, toMemberId },
+          });
+          if (error) throw await functionError(error);
+          const body = (data ?? {}) as { status?: unknown; nextAllowedAt?: unknown };
+          if (!(REMINDER_STATUSES as readonly unknown[]).includes(body.status)) {
+            throw new RepositoryError('validation', 'Something went wrong. Please try again.');
+          }
+          const result: ReminderResult = {
+            status: body.status as ReminderStatus,
+            nextAllowedAt: typeof body.nextAllowedAt === 'string' ? body.nextAllowedAt : null,
+          };
+          return result;
         }),
     },
 

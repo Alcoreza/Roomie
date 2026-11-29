@@ -29,6 +29,12 @@ export const activityKeys = {
   room: (roomId: ID) => ['rooms', roomId, 'activity'] as const,
 };
 
+export const notificationKeys = {
+  settings: (userId: ID) => ['users', userId, 'notification-settings'] as const,
+  /** Under the room prefix, so pull-to-refresh on a room refetches it too. */
+  cooldowns: (roomId: ID) => ['rooms', roomId, 'reminder-cooldowns'] as const,
+};
+
 /**
  * After any ledger write (expense or settlement created/voided) refresh everything derived
  * from the ledger. `expenseKeys.all` is a prefix, so it also covers details and latest Meralco.

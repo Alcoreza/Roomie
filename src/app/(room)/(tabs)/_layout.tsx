@@ -17,9 +17,9 @@ export default function RoomTabsLayout() {
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="history">
+      <NativeTabs.Trigger name="activity">
         <NativeTabs.Trigger.Icon sf="list.bullet.rectangle" md="receipt_long" />
-        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Activity</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="balances">
         <NativeTabs.Trigger.Icon sf="arrow.left.arrow.right.circle" md="swap_horiz" />

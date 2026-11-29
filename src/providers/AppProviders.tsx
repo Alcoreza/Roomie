@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { ID, User } from '@/domain/models';
@@ -21,11 +22,14 @@ export function AppProviders({
 }) {
   return (
     <SafeAreaProvider>
-      <QueryProvider client={queryClient}>
-        <SessionProvider initialUser={initialUser} initialRoomId={initialRoomId}>
-          <ToastProvider>{children}</ToastProvider>
-        </SessionProvider>
-      </QueryProvider>
+      {/* Tracks the keyboard frame for Screen (fields stay visible above it on Android and iOS). */}
+      <KeyboardProvider>
+        <QueryProvider client={queryClient}>
+          <SessionProvider initialUser={initialUser} initialRoomId={initialRoomId}>
+            <ToastProvider>{children}</ToastProvider>
+          </SessionProvider>
+        </QueryProvider>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }
