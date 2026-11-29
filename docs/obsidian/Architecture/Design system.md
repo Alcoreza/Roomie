@@ -52,6 +52,17 @@ SelectField (+ SelectOption), Chip, ChoiceCards, ListRow, SectionHeader, Avatar,
 CategoryBadge / CategoryIcon, BalanceCard, StatusPill, DateTimeField, ConfirmDialog, Screen,
 `motion` tokens. `src/components/feedback`: EmptyState, ErrorState, LoadingSkeleton, DemoBanner.
 
+Buttons: `Button` sizes `sm` (36dp pill, caption text, 48dp touch area via hit slop), `md`
+and `lg`; variants `primary`, `secondary`, `tonal` (light blue fill, Material filled tonal),
+`ghost`, `destructive`. In-card actions such as Record payment and Remind are compact tonal pills
+so the amount stays the loudest thing on the card.
+
+Keyboard: `Screen` uses react-native-keyboard-controller (`KeyboardAwareScrollView` + a
+`KeyboardStickyView` footer, `KeyboardProvider` in `AppProviders`). Don't use React Native's
+`KeyboardAvoidingView`; put every form on `Screen`.
+
+Subtitles: only what helps someone pick the row. Anything shown on the next screen stays there.
+
 Filters are dropdowns, not rows of pills: a flat filled button with a small label and the value
 on one line, opening a sheet. Use short option labels (`CATEGORY_SHORT_LABELS`, first names).
 

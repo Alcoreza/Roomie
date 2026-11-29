@@ -4,6 +4,19 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-29: APK fixes and payment rules
+
+- Keyboard: `react-native-keyboard-controller` 1.22.7 in `Screen` (fields stay above the
+  keyboard in the APK, footer rides on the keyboard). New native dependency.
+- Android Back: tab history, predictive Back off.
+- Subtitles trimmed across lists; Activity month panel categories are tappable filters.
+- Record payment: only the people involved; others' balances view-only; compact Record payment
+  and Payments buttons (`Button` gained `size="sm"` and `variant="tonal"`).
+- Migration `20261129160000_settlements_recorded_by_involved.sql` written; push with
+  `npm run db:push` (with the reminders migration if it isn't live yet).
+- Checks: type check, lint, Prettier, 97 Jest tests, 37 database tests pass. Test the keyboard
+  and Back fixes on a new preview APK; Expo Go can't show them.
+
 ## 2026-11-29: Payment reminders (built, not yet deployed)
 
 - Migration `20261129070000_payment_reminders.sql`, Edge Function `send-reminder`,

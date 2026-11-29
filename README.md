@@ -56,8 +56,10 @@ npm run web       # browser preview (layout differs from phones)
    Other expenses use **Add expense**; "Other" asks what it was for.
 5. **Activity** shows every expense and payment by month, as a **List** or a **Calendar**, with
    Show / Category / Person filters. Tap an expense for details.
-6. **Balances** shows who owes whom. Tap a balance to see what makes it up.
-7. Tap **Record payment** on a balance, review, and confirm. The balance drops once.
+6. **Balances** shows who owes whom. Tap a balance to see what makes it up. Balances between
+   two other roommates are view-only.
+7. Tap **Record payment** on one of your balances, review, and confirm. The balance drops once.
+   Only the person who paid or who got paid can record a payment.
 
 ## Reset demo data
 
@@ -122,17 +124,21 @@ Rules the code follows:
   account deletion and export.
   See `docs/obsidian/Progress/Roadmap.md`.
 
-## Building an APK later
+## Building an APK
 
-Use EAS Build (`npx eas-cli@latest build -p android --profile preview`) after adding an
-`eas.json` with an internal `apk` profile. Confirm the app identifier first: `com.myroomie.app`
-in `app.config.ts` is a placeholder and can't change after the first store upload.
+`npx eas-cli@latest build -p android --profile preview` builds an installable APK (profile in
+`eas.json`). Install it over the previous one; no need to sign out or uninstall.
+`google-services.json` is git-ignored: EAS builds get it from the `GOOGLE_SERVICES_JSON` file
+variable. Expo Go is fine for screens and logic, but test native behaviour (keyboard, Android
+Back, push reminders) on the APK. Confirm the app identifier before the first store upload:
+`com.myroomie.app` in `app.config.ts` is a placeholder and can't change afterwards.
 
 ## Manual device checklist (small screens)
 
 - [ ] Small Android (about 360×640) and iPhone SE size: no clipped text or buttons
 - [ ] Largest system font size: text wraps, nothing overlaps
-- [ ] Keyboard never covers the focused field or the review button
+- [ ] Keyboard never covers the focused field or the review button (check on the APK)
+- [ ] Android Back returns to the previous tab or screen, never straight to Home
 - [ ] TalkBack / VoiceOver read amounts, owe/owed labels and button names
 - [ ] Light theme readable in bright light (the app is light only)
 - [ ] Filter sheets, the List / Calendar switch and month changes feel smooth; turn on Reduce

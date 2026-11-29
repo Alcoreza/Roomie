@@ -22,3 +22,5 @@ All pure and unit tested in `src/domain`.
   `entriesInMonth`, `monthGrid` (Sunday-first weeks). Voided money never counts in totals.
 - `labels.ts`: `expenseTitle` (an "Other" expense shows its description), `CATEGORY_SHORT_LABELS`
   for tight controls.
+- `permissions.ts` (UI hints; the database enforces the same rules): `canVoidRecord` (room owner
+  only), `canManageInvites` (owner), `canRecordPayment` (only the payer or the receiver).

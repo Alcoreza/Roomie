@@ -186,3 +186,36 @@ Use one entry per decision. Newest at the top. Template: [[ADR template]].
   Android) left fields under the keyboard in the preview APK, while Expo Go looked fine.
 - `Screen` now uses `KeyboardAwareScrollView` and a `KeyboardStickyView` footer, with
   `KeyboardProvider` in `AppProviders`. Same behaviour on iOS and Android. Needs a new native build.
+
+## 2026-11-29: Android Back follows your history
+
+- Bottom tabs use `backBehavior="history"`: Back returns to the tab you came from instead of
+  always jumping to Home. Pushed screens (Members, Add expense, …) already popped correctly.
+- `predictiveBackGestureEnabled` is off in `app.config.ts`. With it on, Back in the APK took a
+  native route that Expo Go never uses and jumped to Home. Expo marks it experimental. Revisit
+  once React Native supports it fully.
+
+## 2026-11-29: Shorter subtitles; details live one tap away
+
+- Rows keep only what helps you pick them: expense rows say who paid (plus a short date where
+  the list isn't grouped by day); Members shows only the balance; Settings drops the member
+  count, role line and email (the top card already shows them); payments show method, date
+  and note.
+- Activity's month panel shows category proportions without amounts. Tapping a category
+  filters to it, and "Room spent" becomes that category's total.
+
+## 2026-11-29: Only the payer or the receiver records a payment
+
+- Anyone in the room can still see every balance, but balances between two other people are
+  view-only. Record payment always includes you: a balance card locks the pair ("You paid
+  Ana"); the Payments button asks "I paid" or "I got paid" and then the other person.
+- Enforced in `create_settlement` (migration `20261129160000_settlements_recorded_by_involved`)
+  and mirrored in `canRecordPayment` and the mock backend.
+- Record payment on balance cards is a compact 36dp tonal pill (48dp touch area), the same size
+  as Remind, following the impeccable Android guide and ui-ux-pro-max touch-target rules.
+
+## 2026-11-29: Design skills live in the repo
+
+- `.claude/skills/impeccable` and `.claude/skills/ui-ux-pro-max` (plus design, design-system,
+  ui-styling and others) are real folders in the project, so every agent can read the same
+  versions. Use them for every UI change.

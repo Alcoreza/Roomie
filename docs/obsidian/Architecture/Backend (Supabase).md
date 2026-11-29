@@ -57,7 +57,7 @@ The app is public, so the database is the security boundary. Client checks are o
 | `regenerate_room_invite(room_id)`          | owner only; old code stops working                                                                                                                        |
 | `create_expense(...)`                      | payer in the split, equal split with leftover to payer, Meralco needs prepaid/postpaid, postpaid can't be no-split, paid time not in the future           |
 | `void_expense(id)` / `void_settlement(id)` | owner only                                                                                                                                                |
-| `create_settlement(...)`                   | can't be more than currently owed; room row locked so two payments can't both pass                                                                        |
+| `create_settlement(...)`                   | caller must be the payer or the receiver; can't be more than currently owed; room row locked so two payments can't both pass                              |
 | `get_room_balances(room_id)`               | pairwise, netted per pair, same as `calculateBalances.ts`                                                                                                 |
 
 The member recording a record is always taken from the session, never from the request.

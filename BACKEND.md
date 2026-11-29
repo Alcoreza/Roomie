@@ -18,6 +18,8 @@ Related docs:
   ask the person.
 - Supabase skills for agents: `.claude/skills/supabase` and
   `.claude/skills/supabase-postgres-best-practices`. Read their `SKILL.md` before schema work.
+- Design skills for UI work: `.claude/skills/impeccable` (start with `reference/android.md` and
+  `craft-floor.md`) and `.claude/skills/ui-ux-pro-max` (`references/quick-reference.md`).
 
 ---
 
@@ -112,6 +114,8 @@ Migrations (apply in order):
   (required for "other") and `create_expense(..., p_description text default null)`.
 - `supabase/migrations/20261129070000_payment_reminders.sql`: push tokens, mute setting and
   the reminder log (all in `private`), plus the reminder RPCs. See "Payment reminders" below.
+- `supabase/migrations/20261129160000_settlements_recorded_by_involved.sql`: replaces
+  `create_settlement` so only the payer or the receiver can record a payment (rule 6a).
 
 ### Tables
 
@@ -139,18 +143,18 @@ Enumerations (Postgres `check` constraints, mirrored in `src/domain/models.ts`):
 
 ### RPC functions (callable by `authenticated` only)
 
-| Function                                                                                                                                                                                                            | Returns                                                           | Rules                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `create_room(p_name)`                                                                                                                                                                                               | `rooms` row                                                       | Caller becomes owner; first join code issued; `room_created` activity. |
-| `preview_invite(p_code)`                                                                                                                                                                                            | `status, room_id, room_name, active_member_count, already_member` | Does not join.                                                         |
-| `join_room(p_code)`                                                                                                                                                                                                 | `status, room_id, room_name, owner_user_id, created_at`           | Joining a room you're already in returns it without using the code.    |
-| `get_room_invite(p_room_id)`                                                                                                                                                                                        | `room_id, code, expires_at, max_uses, use_count`                  | Any active member.                                                     |
-| `regenerate_room_invite(p_room_id)`                                                                                                                                                                                 | same                                                              | Owner only; old code stops working immediately.                        |
-| `create_expense(p_room_id, p_payer_member_id, p_category, p_meralco_billing, p_split_mode, p_amount_centavos, p_paid_at, p_participant_member_ids, p_note, p_external_reference, p_idempotency_key, p_description)` | `expenses` row (no shares; read them back)                        | See product rules.                                                     |
-| `void_expense(p_expense_id)`                                                                                                                                                                                        | void                                                              | Owner only. Voiding twice is a no-op.                                  |
-| `create_settlement(p_room_id, p_from_member_id, p_to_member_id, p_amount_centavos, p_method, p_paid_at, p_note, p_idempotency_key)`                                                                                 | `settlements` row                                                 | Can't exceed what is owed. Locks the room row.                         |
-| `void_settlement(p_settlement_id)`                                                                                                                                                                                  | void                                                              | Owner only.                                                            |
-| `get_room_balances(p_room_id)`                                                                                                                                                                                      | `debtor_member_id, creditor_member_id, amount_centavos`           | Members only.                                                          |
+| Function                                                                                                                                                                                                            | Returns                                                           | Rules                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `create_room(p_name)`                                                                                                                                                                                               | `rooms` row                                                       | Caller becomes owner; first join code issued; `room_created` activity.                      |
+| `preview_invite(p_code)`                                                                                                                                                                                            | `status, room_id, room_name, active_member_count, already_member` | Does not join.                                                                              |
+| `join_room(p_code)`                                                                                                                                                                                                 | `status, room_id, room_name, owner_user_id, created_at`           | Joining a room you're already in returns it without using the code.                         |
+| `get_room_invite(p_room_id)`                                                                                                                                                                                        | `room_id, code, expires_at, max_uses, use_count`                  | Any active member.                                                                          |
+| `regenerate_room_invite(p_room_id)`                                                                                                                                                                                 | same                                                              | Owner only; old code stops working immediately.                                             |
+| `create_expense(p_room_id, p_payer_member_id, p_category, p_meralco_billing, p_split_mode, p_amount_centavos, p_paid_at, p_participant_member_ids, p_note, p_external_reference, p_idempotency_key, p_description)` | `expenses` row (no shares; read them back)                        | See product rules.                                                                          |
+| `void_expense(p_expense_id)`                                                                                                                                                                                        | void                                                              | Owner only. Voiding twice is a no-op.                                                       |
+| `create_settlement(p_room_id, p_from_member_id, p_to_member_id, p_amount_centavos, p_method, p_paid_at, p_note, p_idempotency_key)`                                                                                 | `settlements` row                                                 | Caller must be `from` or `to` (`forbidden`). Can't exceed what is owed. Locks the room row. |
+| `void_settlement(p_settlement_id)`                                                                                                                                                                                  | void                                                              | Owner only.                                                                                 |
+| `get_room_balances(p_room_id)`                                                                                                                                                                                      | `debtor_member_id, creditor_member_id, amount_centavos`           | Members only.                                                                               |
 
 `preview_invite` / `join_room` **return** a `status` (`ok`, `invalid_code`,
 `expired_code`, `used_up`, `rate_limited`) instead of raising, so the failed-attempt record
@@ -211,6 +215,10 @@ Decided by the person (see the decision log). Change them only when the person a
 5. `paid_at` can't be more than 5 minutes in the future or before 2000-01-01.
 6. **Payments can't be more than what the sender currently owes the receiver** (overpayments
    blocked). Nothing owed → "Nothing is owed between these two right now."
+   6a. **Only the two people in a payment can record it**: the caller must be the sender or
+   the receiver (`forbidden`: "Only the person who paid or who got paid can record this
+   payment."). Everyone can still see every balance in the room; others' balances are
+   view-only (decided 2026-11-29).
 7. **Only the room owner can void** expenses and payments. There is no editing.
 8. Balances: each non-payer share is debt to the payer; active settlements reduce debt;
    voided records are ignored; netting is **per pair only** (no multi-person simplification).
@@ -271,9 +279,12 @@ options: { data: { display_name } } })`.
 
 ### Record a payment
 
-1. Form shows the current owed amount from `get_room_balances`.
-2. `create_settlement` locks the room row, recomputes what `from` owes `to`, rejects
-   overpayment, inserts + `settlement_recorded`.
+1. The caller is always one side. From a balance card the pair is fixed ("You paid Ana");
+   from the Payments button the caller picks "I paid" or "I got paid", then the other person.
+   Balance cards between two other people have no Record payment button.
+2. Form shows the current owed amount from `get_room_balances`.
+3. `create_settlement` checks the caller is `from` or `to`, locks the room row, recomputes
+   what `from` owes `to`, rejects overpayment, inserts + `settlement_recorded`.
 
 ### Void
 
