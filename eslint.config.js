@@ -24,7 +24,8 @@ module.exports = defineConfig([
   expoConfig,
   prettierConfig,
   {
-    ignores: ['dist/*', 'node_modules/*', '.expo/*', 'docs/*'],
+    // supabase/functions is Deno code, deployed with the Supabase CLI.
+    ignores: ['dist/*', 'node_modules/*', '.expo/*', 'docs/*', 'supabase/functions/*'],
   },
   {
     files: ['src/app/**', 'src/features/**', 'src/components/**', 'src/hooks/**'],

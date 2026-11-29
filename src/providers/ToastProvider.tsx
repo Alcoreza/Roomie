@@ -9,11 +9,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/AppText';
 import { Icon } from '@/components/ui/Icon';
+import { motion } from '@/components/ui/motion';
 import { maxContentWidth, radius, shadows, spacing, useColors } from '@/theme';
 
 type ToastTone = 'success' | 'error' | 'info';
@@ -31,30 +33,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<{ message: string; tone: ToastTone; key: number } | null>(
     null,
   );
-  const [opacity] = useState(() => new Animated.Value(0));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const show = useCallback(
-    (message: string, tone: ToastTone = 'success') => {
-      if (timer.current) clearTimeout(timer.current);
-      setToast({ message, tone, key: Date.now() });
-      AccessibilityInfo.announceForAccessibility(message);
-      if (Platform.OS !== 'web') {
-        void Haptics.notificationAsync(
-          tone === 'error'
-            ? Haptics.NotificationFeedbackType.Error
-            : Haptics.NotificationFeedbackType.Success,
-        );
-      }
-      Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-      timer.current = setTimeout(() => {
-        Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(() =>
-          setToast(null),
-        );
-      }, 3200);
-    },
-    [opacity],
-  );
+  const show = useCallback((message: string, tone: ToastTone = 'success') => {
+    if (timer.current) clearTimeout(timer.current);
+    setToast({ message, tone, key: Date.now() });
+    AccessibilityInfo.announceForAccessibility(message);
+    if (Platform.OS !== 'web') {
+      void Haptics.notificationAsync(
+        tone === 'error'
+          ? Haptics.NotificationFeedbackType.Error
+          : Haptics.NotificationFeedbackType.Success,
+      );
+    }
+    // Rises in, then sinks away (Reanimated layout animations, follow reduce motion).
+    timer.current = setTimeout(() => setToast(null), 3200);
+  }, []);
 
   useEffect(
     () => () => {
@@ -68,16 +62,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {toast ? (
-        <View pointerEvents="none" style={[styles.host, { bottom: insets.bottom + 96 }]}>
+      <View pointerEvents="none" style={[styles.host, { bottom: insets.bottom + 96 }]}>
+        {toast ? (
           <Animated.View
             key={toast.key}
+            entering={motion.toastIn}
+            exiting={motion.toastOut}
             testID="toast"
             accessibilityLiveRegion="polite"
-            style={[
-              styles.toast,
-              { backgroundColor: colors.toast, opacity, boxShadow: shadows.raised },
-            ]}>
+            style={[styles.toast, { backgroundColor: colors.toast, boxShadow: shadows.raised }]}>
             <Icon
               name={
                 toast.tone === 'error' ? 'warning' : toast.tone === 'info' ? 'info' : 'checkCircle'
@@ -89,8 +82,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               {toast.message}
             </AppText>
           </Animated.View>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
     </ToastContext.Provider>
   );
 }

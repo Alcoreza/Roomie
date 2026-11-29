@@ -8,3 +8,4 @@ docs/obsidian/Templates
 .claude/skills
 supabase/config.jsonc
 supabase/.temp
+google-services.json

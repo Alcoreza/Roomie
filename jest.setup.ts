@@ -30,10 +30,41 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual<{ default: object }>('react-native-safe-area-context/jest/mock').default,
 );
+jest.mock('react-native-keyboard-controller', () =>
+  jest.requireActual<object>('react-native-keyboard-controller/jest'),
+);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 // Reanimated: a tiny local mock (see src/test/reanimatedMock.ts for why).
 jest.mock(
   'react-native-reanimated',
   () => jest.requireActual<{ reanimatedMock: object }>('./src/test/reanimatedMock').reanimatedMock,
+);
+
+// Push notifications: no native module in Jest. Nothing is granted, so nothing registers.
+jest.mock(
+  'expo-notifications',
+  () => ({
+    setNotificationHandler: jest.fn(),
+    setNotificationChannelAsync: jest.fn(async () => null),
+    getPermissionsAsync: jest.fn(async () => ({
+      granted: false,
+      status: 'undetermined',
+      canAskAgain: true,
+    })),
+    requestPermissionsAsync: jest.fn(async () => ({
+      granted: false,
+      status: 'denied',
+      canAskAgain: false,
+    })),
+    getExpoPushTokenAsync: jest.fn(async () => ({ data: 'ExponentPushToken[test]', type: 'expo' })),
+    getLastNotificationResponseAsync: jest.fn(async () => null),
+    clearLastNotificationResponseAsync: jest.fn(async () => undefined),
+    addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+    addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+    AndroidImportance: { HIGH: 4 },
+    IosAuthorizationStatus: { PROVISIONAL: 3 },
+    DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
+  }),
+  { virtual: true },
 );

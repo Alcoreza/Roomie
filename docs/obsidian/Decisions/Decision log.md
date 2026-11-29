@@ -6,6 +6,15 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-29: Manual payment reminders (push)
+
+- Agreed with the person: a **Remind** button on each Balances card where someone owes the
+  current user. It sends a push ("Ana reminded you about ₱450.00"). No automatic or scheduled
+  reminders.
+- About once a day per pair (20-hour cooldown), max 10 reminders per sender per hour, enforced
+  in the database. A Settings switch mutes reminders (server-side, all phones).
+- Push via Expo Push API from the `send-reminder` Edge Function; tokens never leave the server.
+
 ## 2026-11-28: History and Calendar become one "Activity" tab
 
 - Agreed with the person: both show past payments, so one tab (`/activity`) with a List /
@@ -170,3 +179,10 @@ Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
 - `com.myroomie.app` for iOS and Android. Must be confirmed before the first store upload,
   because it cannot change afterwards.
+
+## 2026-11-29: Keyboard handling uses react-native-keyboard-controller
+
+- Android builds draw edge-to-edge, so React Native's KeyboardAvoidingView (no behavior on
+  Android) left fields under the keyboard in the preview APK, while Expo Go looked fine.
+- `Screen` now uses `KeyboardAwareScrollView` and a `KeyboardStickyView` footer, with
+  `KeyboardProvider` in `AppProviders`. Same behaviour on iOS and Android. Needs a new native build.

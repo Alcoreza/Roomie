@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authRepository } from '@/data';
 import { useSession } from '@/providers/SessionProvider';
 
+import { unregisterThisDevice } from '../notifications/hooks';
+
 export function useDemoAccounts() {
   return useQuery({
     queryKey: ['auth', 'demo-accounts'],
@@ -30,7 +32,11 @@ export function useSignOut() {
   const { setUser } = useSession();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: authRepository.signOut,
+    mutationFn: async () => {
+      // While still signed in: stop this phone getting this person's reminders.
+      await unregisterThisDevice();
+      await authRepository.signOut();
+    },
     onSettled: () => {
       // Drop every cached room record so the next person on this phone sees nothing.
       queryClient.clear();

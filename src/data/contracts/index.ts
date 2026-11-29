@@ -97,6 +97,37 @@ export interface ActivityRepository {
   list(roomId: ID, options?: { limit?: number }): Promise<ActivityEvent[]>;
 }
 
+/** What happened to a payment reminder (BACKEND.md, payment reminders). */
+export type ReminderStatus = 'sent' | 'cooldown' | 'nothing_owed' | 'unreachable';
+
+export interface ReminderResult {
+  status: ReminderStatus;
+  /** When this person can be reminded again (set for `sent` and `cooldown`). */
+  nextAllowedAt: string | null;
+}
+
+export interface ReminderCooldown {
+  toMemberId: ID;
+  nextAllowedAt: string;
+}
+
+/**
+ * Push reminders. The signed-in person is always taken from the session on the server, and
+ * nobody can read another person's device token.
+ */
+export interface NotificationRepository {
+  /** Saves this phone's Expo push token for the signed-in person. */
+  registerDevice(input: { token: string; platform: 'ios' | 'android' }): Promise<void>;
+  /** Removes this phone's token (on sign-out), so reminders stop reaching it. */
+  unregisterDevice(token: string): Promise<void>;
+  getSettings(): Promise<{ remindersMuted: boolean }>;
+  setRemindersMuted(muted: boolean): Promise<void>;
+  /** Roommates the signed-in person reminded recently, and when they can remind them again. */
+  listReminderCooldowns(roomId: ID): Promise<ReminderCooldown[]>;
+  /** Reminds a roommate who owes the signed-in person. About once a day per pair. */
+  sendReminder(input: { roomId: ID; toMemberId: ID }): Promise<ReminderResult>;
+}
+
 export interface Repositories {
   auth: AuthRepository;
   rooms: RoomRepository;
@@ -104,6 +135,7 @@ export interface Repositories {
   settlements: SettlementRepository;
   balances: BalanceRepository;
   activity: ActivityRepository;
+  notifications: NotificationRepository;
 }
 
 /** Development-only controls. `null` outside development or in API mode. */

@@ -31,6 +31,17 @@ type FailureMode = 'none' | 'network' | 'not_found';
 
 const INVITE_CODE_TTL_MS = 24 * 60 * 60 * 1000;
 const INVITE_MAX_USES = 6;
+/** Same rules as public.create_payment_reminder: about once a day per pair, 10 per hour. */
+const REMINDER_COOLDOWN_MS = 20 * 60 * 60 * 1000;
+const REMINDER_HOURLY_LIMIT = 10;
+
+interface MockReminder {
+  roomId: ID;
+  fromMemberId: ID;
+  toMemberId: ID;
+  senderUserId: ID;
+  at: number;
+}
 
 interface MockState {
   db: MockDatabase;
@@ -38,6 +49,10 @@ interface MockState {
   failureMode: FailureMode;
   latencyEnabled: boolean;
   idempotency: Map<string, ID>;
+  reminders: MockReminder[];
+  mutedUserIds: Set<ID>;
+  /** Push token -> user. Demo roommates count as having a phone with notifications on. */
+  devices: Map<string, ID>;
 }
 
 const clone = <T>(value: T): T =>
@@ -62,6 +77,9 @@ export function createMockBackend(options: MockBackendOptions = {}): {
     failureMode: 'none',
     latencyEnabled: true,
     idempotency: new Map(),
+    reminders: [],
+    mutedUserIds: new Set(),
+    devices: new Map(),
   };
 
   async function respond<T>(work: () => T): Promise<T> {
@@ -568,6 +586,95 @@ export function createMockBackend(options: MockBackendOptions = {}): {
         }),
     },
 
+    notifications: {
+      registerDevice: ({ token }) =>
+        respond(() => {
+          state.devices.set(token, requireUser().id);
+        }),
+      unregisterDevice: (token) =>
+        respond(() => {
+          if (state.devices.get(token) === requireUser().id) state.devices.delete(token);
+        }),
+      getSettings: () =>
+        respond(() => ({ remindersMuted: state.mutedUserIds.has(requireUser().id) })),
+      setRemindersMuted: (muted) =>
+        respond(() => {
+          const user = requireUser();
+          if (muted) state.mutedUserIds.add(user.id);
+          else state.mutedUserIds.delete(user.id);
+        }),
+      listReminderCooldowns: (roomId) =>
+        respond(() => {
+          const me = requireMembership(roomId);
+          const since = now().getTime() - REMINDER_COOLDOWN_MS;
+          const latest = new Map<ID, number>();
+          for (const r of state.reminders) {
+            if (r.roomId !== roomId || r.fromMemberId !== me.id || r.at <= since) continue;
+            latest.set(r.toMemberId, Math.max(latest.get(r.toMemberId) ?? 0, r.at));
+          }
+          return [...latest].map(([toMemberId, at]) => ({
+            toMemberId,
+            nextAllowedAt: new Date(at + REMINDER_COOLDOWN_MS).toISOString(),
+          }));
+        }),
+      sendReminder: ({ roomId, toMemberId }) =>
+        respond(() => {
+          const me = requireMembership(roomId);
+          if (toMemberId === me.id) {
+            throw new RepositoryError('validation', "You can't remind yourself.");
+          }
+          const to = requireActiveMember(roomId, toMemberId, 'That roommate');
+          const t = now().getTime();
+          const lastHour = state.reminders.filter(
+            (r) => r.senderUserId === me.userId && r.at > t - 60 * 60 * 1000,
+          );
+          if (lastHour.length >= REMINDER_HOURLY_LIMIT) {
+            throw new RepositoryError(
+              'rate_limited',
+              'You sent a lot of reminders. Try again in an hour.',
+            );
+          }
+          const owed = amountOwed(
+            calculatePairwiseBalances(
+              state.db.expenses.filter((e) => e.roomId === roomId),
+              state.db.settlements.filter((s) => s.roomId === roomId),
+            ),
+            toMemberId,
+            me.id,
+          );
+          if (owed <= 0) return { status: 'nothing_owed' as const, nextAllowedAt: null };
+          const last = Math.max(
+            0,
+            ...state.reminders
+              .filter(
+                (r) =>
+                  r.roomId === roomId && r.fromMemberId === me.id && r.toMemberId === toMemberId,
+              )
+              .map((r) => r.at),
+          );
+          if (last > t - REMINDER_COOLDOWN_MS) {
+            return {
+              status: 'cooldown' as const,
+              nextAllowedAt: new Date(last + REMINDER_COOLDOWN_MS).toISOString(),
+            };
+          }
+          if (state.mutedUserIds.has(to.userId)) {
+            return { status: 'unreachable' as const, nextAllowedAt: null };
+          }
+          state.reminders.push({
+            roomId,
+            fromMemberId: me.id,
+            toMemberId,
+            senderUserId: me.userId,
+            at: t,
+          });
+          return {
+            status: 'sent' as const,
+            nextAllowedAt: new Date(t + REMINDER_COOLDOWN_MS).toISOString(),
+          };
+        }),
+    },
+
     activity: {
       list: (roomId, opts) =>
         respond(() => {
@@ -591,6 +698,9 @@ export function createMockBackend(options: MockBackendOptions = {}): {
     resetData: () => {
       state.db = createSeedDatabase(now());
       state.idempotency.clear();
+      state.reminders = [];
+      state.mutedUserIds.clear();
+      state.devices.clear();
       state.failureMode = 'none';
       // The signed-in user stays signed in if they exist in the fresh seed.
       if (!state.db.users.some((u) => u.id === state.currentUserId)) state.currentUserId = null;

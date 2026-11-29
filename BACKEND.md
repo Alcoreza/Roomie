@@ -110,6 +110,8 @@ Migrations (apply in order):
   privileged database session from deleting append-only ledger history.
 - `supabase/migrations/20261128142320_other_expense_description.sql`: `expenses.description`
   (required for "other") and `create_expense(..., p_description text default null)`.
+- `supabase/migrations/20261129070000_payment_reminders.sql`: push tokens, mute setting and
+  the reminder log (all in `private`), plus the reminder RPCs. See "Payment reminders" below.
 
 ### Tables
 
@@ -153,6 +155,33 @@ Enumerations (Postgres `check` constraints, mirrored in `src/domain/models.ts`):
 `preview_invite` / `join_room` **return** a `status` (`ok`, `invalid_code`,
 `expired_code`, `used_up`, `rate_limited`) instead of raising, so the failed-attempt record
 is not rolled back.
+
+### Payment reminders (manual push, no automatic reminders)
+
+The person who is owed money taps **Remind** on a Balances card. The debtor gets a push:
+title = room name, body = "Ana reminded you about ₱450.00". Tapping it opens Balances.
+
+| Piece                                                                                        | Who can call               | What it does                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `private.push_tokens` (token PK, user_id, platform)                                          | nobody (RLS on, no grants) | Expo push tokens. A token re-registered by another account moves to it. Max 10 per person.                                                                                      |
+| `private.notification_settings` (user_id, reminders_muted)                                   | nobody                     | Mute switch in Settings.                                                                                                                                                        |
+| `private.payment_reminders`                                                                  | nobody                     | Log for cooldown and rate limit; `dispatched_at` set when sent.                                                                                                                 |
+| `register_push_token(p_token, p_platform)` / `unregister_push_token`                         | authenticated              | Caller's own token only. Token must match `ExponentPushToken[...]`. Sign-out unregisters first.                                                                                 |
+| `get_notification_settings()` / `set_reminders_muted(p_muted)`                               | authenticated              | Caller's own setting.                                                                                                                                                           |
+| `get_reminder_cooldowns(p_room_id)`                                                          | authenticated (members)    | `to_member_id, next_allowed_at` for the caller's recent reminders ("Reminded" state).                                                                                           |
+| `create_payment_reminder(p_room_id, p_to_member_id)`                                         | authenticated (members)    | Returns `status`: `ok`, `cooldown` (20 h per pair), `nothing_owed`, `unreachable` (muted / no phone). Raises `rate_limited` above 10 per sender per hour. Never returns tokens. |
+| `claim_payment_reminder(id)` / `release_payment_reminder(id)` / `forget_push_tokens(text[])` | **service_role only**      | Used by the Edge Function: read tokens for one fresh, unsent reminder (once); undo a failed send; drop `DeviceNotRegistered` tokens.                                            |
+
+Edge Function `supabase/functions/send-reminder` (Deno, `verify_jwt` on): calls
+`create_payment_reminder` **with the caller's JWT** (so the database decides), then uses the
+secret key only for `claim_payment_reminder`, sends through `https://exp.host/--/api/v2/push/send`
+(optional `EXPO_ACCESS_TOKEN` secret for Expo enhanced push security) and releases the reminder
+if nothing was delivered. Errors come back as `{ code, message }` with a `RepositoryErrorCode`.
+
+App side: `src/features/notifications` (`push.native.ts` wraps expo-notifications; `push.ts`
+is the web no-op). Permission is never requested at launch: a one-time soft card on Balances
+("Get reminders from roommates") or the Settings switch asks first. The Android channel is
+`reminders`.
 
 ### Error convention
 
@@ -345,7 +374,8 @@ npx supabase migration list --remote
 npx supabase db push --remote --dry-run
 npm run db:push -- --yes        # apply to the linked hosted project (ask first)
 npx supabase db advisors --remote --type all --level info
-npx expo start                  # run the app (Expo Go)
+npx supabase functions deploy send-reminder   # deploy the Edge Function (ask first)
+npx expo start                  # run the app (Expo Go; push needs a development or APK build)
 ```
 
 Docker is installed but usually not running, so `supabase start` / `supabase test db` are

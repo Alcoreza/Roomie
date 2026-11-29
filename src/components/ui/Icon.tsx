@@ -51,6 +51,7 @@ const ICONS = {
   arrowOut: { ios: 'arrow.up.right', android: 'north_east', web: 'north_east' },
   arrowIn: { ios: 'arrow.down.left', android: 'south_west', web: 'south_west' },
   sparkles: { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' },
+  bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
   wrench: { ios: 'wrench.and.screwdriver', android: 'build', web: 'build' },
 } satisfies Record<string, SymbolName>;
 

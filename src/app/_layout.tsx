@@ -15,6 +15,7 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button } from '@/components/ui';
+import { NotificationBridge } from '@/features/notifications/NotificationBridge';
 import { AppProviders } from '@/providers/AppProviders';
 import { useSession } from '@/providers/SessionProvider';
 import { fonts, spacing, useColors } from '@/theme';
@@ -46,6 +47,7 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style="dark" />
+      {user ? <NotificationBridge /> : null}
       <Stack
         screenOptions={{
           headerShown: false,

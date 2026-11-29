@@ -21,6 +21,8 @@ import { canVoidRecord } from '@/domain/permissions';
 import { useToast } from '@/providers/ToastProvider';
 import { formatDateTime } from '@/utils/dates';
 
+import { useReminderCooldowns, useRemindedSet, useSendReminder } from '../notifications/hooks';
+import { RemindersPrompt } from '../notifications/RemindersPrompt';
 import { useMemberDirectory } from '../rooms/hooks';
 import { useSettlements, useVoidSettlement } from '../settlements/hooks';
 import { BalanceHero } from './BalanceHero';
@@ -40,6 +42,10 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [toVoid, setToVoid] = useState<Settlement | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const cooldowns = useReminderCooldowns(roomId);
+  const reminded = useRemindedSet(cooldowns.data);
+  const sendReminder = useSendReminder(roomId);
+  const [sendingTo, setSendingTo] = useState<ID | null>(null);
 
   const me = directory?.current?.id;
   const nameOf = (id: ID) => (id === me ? 'You' : (directory?.nameOf(id) ?? '…'));
@@ -55,6 +61,23 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
       pathname: '/settlements/new',
       params: { from: b.debtorMemberId, to: b.creditorMemberId, amount: String(b.amountCentavos) },
     });
+
+  const remind = (b: PairwiseBalance) => {
+    if (sendingTo) return;
+    const name = nameOf(b.debtorMemberId);
+    setSendingTo(b.debtorMemberId);
+    sendReminder.mutate(b.debtorMemberId, {
+      onSuccess: ({ status }) => {
+        if (status === 'sent') toast.show(`Reminder sent to ${name}`);
+        else if (status === 'cooldown') toast.show(`You already reminded ${name} today`, 'info');
+        else if (status === 'unreachable') {
+          toast.show(`${name} isn't getting reminders right now`, 'info');
+        } else toast.show(`${name} is all settled up`, 'info');
+      },
+      onError: (error) => toast.show(describeError(error).message, 'error'),
+      onSettled: () => setSendingTo(null),
+    });
+  };
 
   const renderBalance = (b: PairwiseBalance) => {
     const id = pairId(b);
@@ -76,6 +99,14 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
           />
         }
         onRecordPayment={() => recordPayment(b)}
+        onRemind={b.creditorMemberId === me ? () => remind(b) : undefined}
+        remindState={
+          reminded.has(b.debtorMemberId)
+            ? 'sent'
+            : sendingTo === b.debtorMemberId
+              ? 'sending'
+              : 'idle'
+        }
         testID={`balance-${id}`}
       />
     );
@@ -144,6 +175,7 @@ export function BalancesScreen({ roomId }: { roomId: ID }) {
         Balances
       </AppText>
       <BalanceHero roomId={roomId} memberId={me} />
+      <RemindersPrompt />
       {body}
 
       <SectionHeader

@@ -5,6 +5,9 @@ import {
   FadeInLeft,
   FadeInRight,
   FadeOut,
+  FadeOutDown,
+  FadeInDown,
+  ZoomIn,
   LinearTransition,
   ReduceMotion,
 } from 'react-native-reanimated';
@@ -27,5 +30,10 @@ export const motion = {
   fromRight: FadeInRight.duration(220).easing(EASE_OUT).reduceMotion(ReduceMotion.System),
   fromLeft: FadeInLeft.duration(220).easing(EASE_OUT).reduceMotion(ReduceMotion.System),
   /** Rows that stay on screen slide into their new place when the list above them changes. */
+  /** Toasts rise in from the bottom and sink away. */
+  toastIn: FadeInDown.duration(260).easing(EASE_OUT).reduceMotion(ReduceMotion.System),
+  toastOut: FadeOutDown.duration(180).easing(EASE_OUT).reduceMotion(ReduceMotion.System),
+  /** A small icon popping in after an action succeeds (the Remind check mark). */
+  pop: ZoomIn.duration(220).easing(EASE_OUT).reduceMotion(ReduceMotion.System),
   reflow: LinearTransition.duration(220).easing(EASE_IN_OUT).reduceMotion(ReduceMotion.System),
 };

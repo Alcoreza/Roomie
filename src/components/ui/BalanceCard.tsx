@@ -9,6 +9,7 @@ import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Icon } from './Icon';
+import { RemindButton, type RemindState } from './RemindButton';
 
 export interface BalanceCardProps {
   debtor: { id: string; name: string };
@@ -21,6 +22,9 @@ export interface BalanceCardProps {
   onToggleDetails?: () => void;
   expanded?: boolean;
   details?: ReactNode;
+  /** Shown only on balances owed to the current user. */
+  onRemind?: () => void;
+  remindState?: RemindState;
   testID?: string;
 }
 
@@ -38,6 +42,8 @@ export function BalanceCard({
   onToggleDetails,
   expanded = false,
   details,
+  onRemind,
+  remindState = 'idle',
   testID,
 }: BalanceCardProps) {
   const colors = useColors();
@@ -90,15 +96,29 @@ export function BalanceCard({
         </View>
       )}
       {expanded && details ? details : null}
-      {onRecordPayment ? (
-        <Button
-          title="Record payment"
-          icon="payment"
-          variant="ghost"
-          onPress={onRecordPayment}
-          style={styles.action}
-          testID={testID ? `${testID}-record` : undefined}
-        />
+      {onRecordPayment || (owedToYou && onRemind) ? (
+        <View style={styles.actions}>
+          {onRecordPayment ? (
+            <Button
+              title="Record payment"
+              icon="payment"
+              variant="ghost"
+              onPress={onRecordPayment}
+              style={styles.action}
+              testID={testID ? `${testID}-record` : undefined}
+            />
+          ) : (
+            <View />
+          )}
+          {owedToYou && onRemind ? (
+            <RemindButton
+              state={remindState}
+              onPress={onRemind}
+              accessibilityLabel={`Remind ${debtor.name} about ${amount}`}
+              testID={testID ? `${testID}-remind` : undefined}
+            />
+          ) : null}
+        </View>
       ) : null}
     </Card>
   );
@@ -107,7 +127,14 @@ export function BalanceCard({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   text: { flex: 1, gap: spacing.xxs },
-  action: { marginTop: spacing.xs, alignSelf: 'flex-start', paddingHorizontal: 0 },
+  actions: {
+    marginTop: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  action: { alignSelf: 'flex-start', paddingHorizontal: 0 },
   pressed: { opacity: 0.7 },
   chevronClosed: { transform: [{ rotate: '90deg' }] },
   chevronOpen: { transform: [{ rotate: '-90deg' }] },

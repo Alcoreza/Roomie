@@ -36,6 +36,7 @@ export const {
   settlements: settlementRepository,
   balances: balanceRepository,
   activity: activityRepository,
+  notifications: notificationRepository,
 } = repositories;
 
 /** Development-only data controls (failure simulation, reset). Null in production builds. */

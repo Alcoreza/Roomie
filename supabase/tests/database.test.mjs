@@ -546,6 +546,181 @@ await test('join codes use every allowed character about equally', async () => {
   for (const n of Object.values(counts)) assert.ok(Math.abs(n - expected) < expected * 0.25);
 });
 
+// ---- Payment reminders ----------------------------------------------------------------------
+
+const service = (sql, params) => as('service_role', { role: 'service_role' }, sql, params);
+const tokenFor = (n) => `ExponentPushToken[test-token-${n}-aaaaaaaa]`;
+const R = {};
+
+await test('reminders: setup a room where Fe owes Eli', async () => {
+  R.eli = await signUp('eli@example.com', 'Eli');
+  R.fe = await signUp('fe@example.com', 'Fe');
+  R.gio = await signUp('gio@example.com', 'Gio');
+  R.asEli = signedIn(R.eli);
+  R.asFe = signedIn(R.fe);
+  R.asGio = signedIn(R.gio);
+  [R.room] = await R.asEli(`select * from public.create_room($1)`, ['Unit 7C']);
+  const [inv] = await R.asEli(`select * from public.get_room_invite($1)`, [R.room.id]);
+  await R.asFe(`select * from public.join_room($1)`, [inv.code]);
+  await R.asGio(`select * from public.join_room($1)`, [inv.code]);
+  const m = await R.asEli(`select id, user_id from public.room_members where room_id = $1`, [
+    R.room.id,
+  ]);
+  R.eliM = m.find((x) => x.user_id === R.eli.id).id;
+  R.feM = m.find((x) => x.user_id === R.fe.id).id;
+  R.gioM = m.find((x) => x.user_id === R.gio.id).id;
+  // Eli paid 900 for Eli + Fe: Fe owes Eli 450. Gio owes nobody.
+  await R.asEli(
+    `select * from public.create_expense($1,$2,'water',null,'equal',90000,now(),$3,null,null,$4)`,
+    [R.room.id, R.eliM, [R.eliM, R.feM], randomUUID()],
+  );
+});
+
+await test('push tokens: only valid Expo tokens, stored privately', async () => {
+  await fails(R.asFe(`select public.register_push_token($1, 'android')`, ['not-a-token']), {
+    hint: 'validation',
+  });
+  await fails(R.asFe(`select public.register_push_token($1, 'windows')`, [tokenFor(1)]), {
+    hint: 'validation',
+  });
+  await R.asFe(`select public.register_push_token($1, 'android')`, [tokenFor(1)]);
+  await fails(R.asFe(`select * from private.push_tokens`));
+  await fails(R.asEli(`select * from private.payment_reminders`));
+  await fails(anon(`select public.register_push_token($1, 'android')`, [tokenFor(9)]));
+});
+
+await test('a token moves to whoever signs in on that phone', async () => {
+  await R.asGio(`select public.register_push_token($1, 'android')`, [tokenFor(2)]);
+  await R.asFe(`select public.register_push_token($1, 'android')`, [tokenFor(2)]);
+  const rows = (
+    await db.query(`select user_id from private.push_tokens where token = $1`, [tokenFor(2)])
+  ).rows;
+  assert.deepEqual(
+    rows.map((r) => r.user_id),
+    [R.fe.id],
+  );
+  // Gio can't remove Fe's token.
+  await R.asGio(`select public.unregister_push_token($1)`, [tokenFor(2)]);
+  assert.equal(
+    (await db.query(`select 1 from private.push_tokens where token = $1`, [tokenFor(2)])).rows
+      .length,
+    1,
+  );
+  await R.asFe(`select public.unregister_push_token($1)`, [tokenFor(2)]);
+  assert.equal(
+    (await db.query(`select 1 from private.push_tokens where token = $1`, [tokenFor(2)])).rows
+      .length,
+    0,
+  );
+});
+
+await test('reminders: only to someone who owes you, and never to yourself', async () => {
+  const [none] = await R.asEli(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.gioM,
+  ]);
+  assert.equal(none.status, 'nothing_owed');
+  // Fe owes Eli, not the other way round.
+  const [back] = await R.asFe(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.eliM,
+  ]);
+  assert.equal(back.status, 'nothing_owed');
+  await fails(R.asEli(`select * from public.create_payment_reminder($1,$2)`, [R.room.id, R.eliM]), {
+    hint: 'validation',
+  });
+  await fails(
+    R.asEli(`select * from public.create_payment_reminder($1,$2)`, [R.room.id, members.A]),
+    {
+      hint: 'validation',
+    },
+  );
+  // Outsiders get not_found.
+  await fails(asA(`select * from public.create_payment_reminder($1,$2)`, [R.room.id, R.feM]), {
+    hint: 'not_found',
+  });
+  await fails(anon(`select * from public.create_payment_reminder($1,$2)`, [R.room.id, R.feM]));
+});
+
+await test('reminders: muted people are unreachable', async () => {
+  await R.asFe(`select public.set_reminders_muted(true)`);
+  const [s] = await R.asFe(`select * from public.get_notification_settings()`);
+  assert.equal(s.reminders_muted, true);
+  const [r] = await R.asEli(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.feM,
+  ]);
+  assert.equal(r.status, 'unreachable');
+  await R.asFe(`select public.set_reminders_muted(false)`);
+});
+
+await test('reminders: sent once, then a 20 hour cooldown per pair', async () => {
+  const [r] = await R.asEli(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.feM,
+  ]);
+  assert.equal(r.status, 'ok');
+  assert.ok(r.reminder_id);
+  R.reminderId = r.reminder_id;
+  const [again] = await R.asEli(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.feM,
+  ]);
+  assert.equal(again.status, 'cooldown');
+  const hours = (new Date(again.next_allowed_at) - Date.now()) / 3600e3;
+  assert.ok(hours > 19.9 && hours <= 20);
+  const cds = await R.asEli(`select * from public.get_reminder_cooldowns($1)`, [R.room.id]);
+  assert.deepEqual(
+    cds.map((c) => c.to_member_id),
+    [R.feM],
+  );
+  assert.deepEqual(
+    await R.asFe(`select * from public.get_reminder_cooldowns($1)`, [R.room.id]),
+    [],
+  );
+});
+
+await test('only the Edge Function role can claim a reminder, and only once', async () => {
+  await fails(R.asEli(`select * from public.claim_payment_reminder($1)`, [R.reminderId]));
+  await fails(R.asFe(`select * from public.forget_push_tokens($1)`, [[tokenFor(1)]]));
+  await fails(R.asEli(`select * from public.release_payment_reminder($1)`, [R.reminderId]));
+  const [c] = await service(`select * from public.claim_payment_reminder($1)`, [R.reminderId]);
+  assert.deepEqual(c.tokens, [tokenFor(1)]);
+  assert.equal(c.sender_name, 'Eli');
+  assert.equal(c.room_name, 'Unit 7C');
+  assert.equal(Number(c.amount_centavos), 45000);
+  assert.deepEqual(
+    await service(`select * from public.claim_payment_reminder($1)`, [R.reminderId]),
+    [],
+  );
+});
+
+await test('a failed delivery releases the cooldown; dead tokens are forgotten', async () => {
+  await service(`select public.release_payment_reminder($1)`, [R.reminderId]);
+  assert.deepEqual(
+    await R.asEli(`select * from public.get_reminder_cooldowns($1)`, [R.room.id]),
+    [],
+  );
+  await service(`select public.forget_push_tokens($1)`, [[tokenFor(1)]]);
+  const [r] = await R.asEli(`select * from public.create_payment_reminder($1,$2)`, [
+    R.room.id,
+    R.feM,
+  ]);
+  assert.equal(r.status, 'unreachable');
+});
+
+await test('reminders: at most 10 per sender per hour', async () => {
+  await db.query(
+    `insert into private.payment_reminders (room_id, from_member_id, to_member_id, sender_user_id, amount_centavos, created_at)
+     select $1, $2, $3, $4, 100, now() - interval '30 minutes' from generate_series(1, 10)`,
+    [R.room.id, R.eliM, R.gioM, R.eli.id],
+  );
+  await R.asFe(`select public.register_push_token($1, 'ios')`, [tokenFor(3)]);
+  await fails(R.asEli(`select * from public.create_payment_reminder($1,$2)`, [R.room.id, R.feM]), {
+    hint: 'rate_limited',
+  });
+});
+
 await test('RLS is on everywhere and API roles have no write grants', async () => {
   const noRls = (
     await db.query(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace

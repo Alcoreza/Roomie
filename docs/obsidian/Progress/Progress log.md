@@ -4,6 +4,15 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-29: Payment reminders (built, not yet deployed)
+
+- Migration `20261129070000_payment_reminders.sql`, Edge Function `send-reminder`,
+  `NotificationRepository` (mock + Supabase), `src/features/notifications`, Remind button on
+  `BalanceCard`, soft permission card on Balances, Settings switch, Reanimated toast.
+- Database tests: 36/36 pass. Type check passes (with an expo-notifications stub).
+- Still to do: install expo-notifications, Firebase + EAS credentials, push the migration,
+  deploy the function, test on an APK.
+
 ## 2026-11-29: Activity tab, motion, list clean-up
 
 - History and Calendar merged into one **Activity** tab (`ActivityScreen`, `EntryList`,

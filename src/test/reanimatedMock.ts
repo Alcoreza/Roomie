@@ -76,6 +76,8 @@ export const reanimatedMock = {
   FadeInDown: layoutBuilder,
   FadeInUp: layoutBuilder,
   FadeOut: layoutBuilder,
+  FadeOutDown: layoutBuilder,
+  ZoomIn: layoutBuilder,
   FadeInLeft: layoutBuilder,
   FadeInRight: layoutBuilder,
   LinearTransition: layoutBuilder,

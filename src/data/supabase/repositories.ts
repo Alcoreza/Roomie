@@ -1,9 +1,20 @@
-import type { SupabaseClient, User as AuthUser } from '@supabase/supabase-js';
+import {
+  FunctionsHttpError,
+  type SupabaseClient,
+  type User as AuthUser,
+} from '@supabase/supabase-js';
 
 import type { ID, User } from '@/domain/models';
 import { normalizeJoinCode } from '@/domain/schemas';
 
-import { RepositoryError, type InvitePreview, type Repositories } from '../contracts';
+import {
+  RepositoryError,
+  type InvitePreview,
+  type ReminderResult,
+  type ReminderStatus,
+  type Repositories,
+  type RepositoryErrorCode,
+} from '../contracts';
 import { toRepositoryError, unwrap } from './errors';
 import {
   ACTIVITY_COLUMNS,
@@ -71,6 +82,45 @@ function userFromSavedSession(authUser: AuthUser): User {
     metadataName.length >= 2 ? metadataName : emailName.length >= 2 ? emailName : 'Roommate';
   return { id: authUser.id, displayName, email };
 }
+
+const FUNCTION_ERROR_CODES: readonly RepositoryErrorCode[] = [
+  'network',
+  'not_found',
+  'forbidden',
+  'validation',
+  'rate_limited',
+];
+
+/** Edge Function errors carry `{ code, message }` written for people; anything else is generic. */
+async function functionError(error: unknown): Promise<RepositoryError> {
+  if (error instanceof FunctionsHttpError) {
+    try {
+      const body = (await (error.context as Response).json()) as {
+        code?: unknown;
+        message?: unknown;
+      };
+      if (
+        typeof body.code === 'string' &&
+        typeof body.message === 'string' &&
+        (FUNCTION_ERROR_CODES as readonly string[]).includes(body.code)
+      ) {
+        return new RepositoryError(body.code as RepositoryErrorCode, body.message.slice(0, 200));
+      }
+    } catch {
+      // Not JSON: fall through.
+    }
+    return new RepositoryError('validation', 'Something went wrong. Please try again.');
+  }
+  // FunctionsFetchError / FunctionsRelayError: the function could not be reached.
+  return new RepositoryError('network', "We couldn't reach the server. Check your connection.");
+}
+
+const REMINDER_STATUSES: readonly ReminderStatus[] = [
+  'sent',
+  'cooldown',
+  'nothing_owed',
+  'unreachable',
+];
 
 /** Wraps a call so every failure, including thrown fetch errors, is a RepositoryError. */
 async function run<T>(work: () => Promise<T>): Promise<T> {
@@ -374,6 +424,55 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
             await client.rpc('get_room_balances', { p_room_id: roomId }),
           ) as BalanceRow[];
           return toBalances(rows);
+        }),
+    },
+
+    notifications: {
+      registerDevice: ({ token, platform }) =>
+        run(async () => {
+          unwrap(await client.rpc('register_push_token', { p_token: token, p_platform: platform }));
+        }),
+      unregisterDevice: (token) =>
+        run(async () => {
+          unwrap(await client.rpc('unregister_push_token', { p_token: token }));
+        }),
+      getSettings: () =>
+        run(async () => {
+          const rows = unwrap(await client.rpc('get_notification_settings')) as {
+            reminders_muted: boolean;
+          }[];
+          return { remindersMuted: rows[0]?.reminders_muted ?? false };
+        }),
+      setRemindersMuted: (muted) =>
+        run(async () => {
+          unwrap(await client.rpc('set_reminders_muted', { p_muted: muted }));
+        }),
+      listReminderCooldowns: (roomId) =>
+        run(async () => {
+          const rows = unwrap(
+            await client.rpc('get_reminder_cooldowns', { p_room_id: roomId }),
+          ) as { to_member_id: string; next_allowed_at: string }[];
+          return rows.map((r) => ({
+            toMemberId: r.to_member_id,
+            nextAllowedAt: r.next_allowed_at,
+          }));
+        }),
+      // Sent by the send-reminder Edge Function, which checks every rule in the database first.
+      sendReminder: ({ roomId, toMemberId }) =>
+        run(async () => {
+          const { data, error } = await client.functions.invoke('send-reminder', {
+            body: { roomId, toMemberId },
+          });
+          if (error) throw await functionError(error);
+          const body = (data ?? {}) as { status?: unknown; nextAllowedAt?: unknown };
+          if (!(REMINDER_STATUSES as readonly unknown[]).includes(body.status)) {
+            throw new RepositoryError('validation', 'Something went wrong. Please try again.');
+          }
+          const result: ReminderResult = {
+            status: body.status as ReminderStatus,
+            nextAllowedAt: typeof body.nextAllowedAt === 'string' ? body.nextAllowedAt : null,
+          };
+          return result;
         }),
     },
 

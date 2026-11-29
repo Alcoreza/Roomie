@@ -55,3 +55,8 @@ docs/obsidian/.trash/
 .agents/skills/expo-sqlite
 .claude/skills/expo-sqlite
 # @generated expo skills end
+
+# Firebase / Google service account keys (FCM V1 key is uploaded to EAS, never committed)
+*-firebase-adminsdk-*.json
+service-account*.json
+google-services.json
