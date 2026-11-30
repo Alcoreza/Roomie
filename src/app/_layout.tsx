@@ -55,18 +55,21 @@ function RootNavigator() {
           animation: 'fade_from_bottom',
         }}>
         <Stack.Screen name="index" />
-        {/* Mascot playground: decorative only, no data. */}
-        <Stack.Screen
-          name="rumi-playground"
-          options={{
-            headerShown: true,
-            title: 'Rumi playground',
-            headerTintColor: colors.primary,
-            headerStyle: { backgroundColor: colors.background },
-            headerShadowVisible: false,
-            headerTitleStyle: { fontFamily: fonts.headingBold, color: colors.text },
-          }}
-        />
+        {/* Mascot playground: decorative only, no data. Development builds only, so a
+            myroomie://rumi-playground link does nothing in the store app. */}
+        <Stack.Protected guard={__DEV__}>
+          <Stack.Screen
+            name="rumi-playground"
+            options={{
+              headerShown: true,
+              title: 'Rumi playground',
+              headerTintColor: colors.primary,
+              headerStyle: { backgroundColor: colors.background },
+              headerShadowVisible: false,
+              headerTitleStyle: { fontFamily: fonts.headingBold, color: colors.text },
+            }}
+          />
+        </Stack.Protected>
         <Stack.Protected guard={!user}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>

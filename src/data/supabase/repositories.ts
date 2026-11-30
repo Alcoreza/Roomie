@@ -201,6 +201,15 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           const { error } = await client.auth.signOut({ scope: 'local' });
           if (error && toRepositoryError(error).code !== 'network') throw error;
         }),
+      // The delete-account Edge Function hands rooms over in the database, then deletes the
+      // sign-in account with the secret key (which never reaches this app).
+      deleteAccount: () =>
+        run(async () => {
+          const { error } = await client.functions.invoke('delete-account', { body: {} });
+          if (error) throw await functionError(error);
+          // The account is gone on the server; clear this device's saved session.
+          await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+        }),
       restoreSession: () =>
         run(async () => {
           const { data } = await client.auth.getSession();

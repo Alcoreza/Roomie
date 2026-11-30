@@ -35,6 +35,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: 'com.myroomie.app',
     // iPad gets the same centred, width-capped layout as phones.
     supportsTablet: true,
+    // The app only uses HTTPS (standard encryption), so no export-compliance paperwork.
+    config: { usesNonExemptEncryption: false },
   },
   android: {
     // Placeholder identifier: confirm before the first Play Store upload; it cannot change afterwards.
@@ -51,6 +53,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     predictiveBackGestureEnabled: false,
     // Only what a feature needs. POST_NOTIFICATIONS: payment reminders (Android 13+ asks first).
     permissions: ['android.permission.POST_NOTIFICATIONS'],
+    // Libraries can add permissions of their own; none of these are used, so keep them out of
+    // the release build (they also trigger extra Play Console declarations).
+    blockedPermissions: [
+      'android.permission.RECORD_AUDIO',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.READ_MEDIA_AUDIO',
+    ],
+    // No Android cloud backup: the sign-in session lives in app storage and must not be
+    // restored onto another phone.
+    allowBackup: false,
     ...(GOOGLE_SERVICES_FILE ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
   },
   web: {

@@ -66,6 +66,14 @@ const envSchema = z
     }
   });
 
+// A release build must say which backend it uses. Without this, a production build whose EAS
+// environment is missing EXPO_PUBLIC_DATA_MODE would quietly ship the in-memory demo.
+if (!__DEV__ && process.env.NODE_ENV !== 'test' && !process.env.EXPO_PUBLIC_DATA_MODE) {
+  throw new Error(
+    'Invalid app configuration:\n- EXPO_PUBLIC_DATA_MODE must be set for release builds.',
+  );
+}
+
 // Expo inlines EXPO_PUBLIC_* only when accessed as process.env.NAME, so list them explicitly.
 const parsed = envSchema.safeParse({
   EXPO_PUBLIC_DATA_MODE: process.env.EXPO_PUBLIC_DATA_MODE || undefined,

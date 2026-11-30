@@ -10,7 +10,7 @@
 //      read the recipient's tokens, and sends through the Expo Push API.
 //   4. If nothing could be delivered, the reminder is released so it doesn't start the
 //      cooldown. Tokens Expo reports as DeviceNotRegistered are forgotten.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

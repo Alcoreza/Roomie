@@ -10,7 +10,9 @@ From PRODUCT_PLAN.md §15, plus questions from the build.
 - [x] 2. Who can void? **Only the room owner (creator/admin)** (answered 2026-11-28). No editing yet.
 - [ ] 3. Settlement confirmation by the receiver in MVP? Prototype: no, recorder is shown.
 - [ ] 4. Invite validity. Prototype: codes last 24 hours, 6 uses.
-- [ ] 5. Retention period after account deletion and room archival.
+- [ ] 5. Retention period after account deletion and room archival. (Deletion itself was
+      decided 2026-11-30: rooms stay, the person shows as "Former roommate", ownership passes
+      to the longest-standing member.)
 - [ ] 6. Philippines-only and PHP-only at launch? Prototype: PHP only, currency field kept.
 - [ ] 7. PRODUCT_PLAN rule 3 suggests the payer could be excluded from a split, but the
       architecture doc requires the payer to be included. Prototype follows the architecture doc.

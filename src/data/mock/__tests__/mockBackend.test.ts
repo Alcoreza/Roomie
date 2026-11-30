@@ -213,6 +213,25 @@ describe('mock backend', () => {
     });
   });
 
+  it('deletes an account: the room passes on and history shows "Former roommate"', async () => {
+    const backend = await signedInAs('alex@example.com');
+    const { repositories } = backend;
+    await repositories.auth.deleteAccount();
+    await expect(
+      repositories.auth.signIn({ email: 'alex@example.com', password: 'x' }),
+    ).rejects.toMatchObject({ code: 'invalid_credentials' });
+
+    await repositories.auth.signIn({ email: 'bea@example.com', password: 'x' });
+    const members = await repositories.rooms.listMembers(R.narra);
+    const alex = members.find((m) => m.id === M.alex)!;
+    expect(alex.status).toBe('left');
+    expect(alex.displayName).toBe('Former roommate');
+    const owners = members.filter((m) => m.status === 'active' && m.role === 'owner');
+    expect(owners).toHaveLength(1);
+    // The ledger is untouched.
+    expect((await repositories.expenses.list(R.narra)).length).toBeGreaterThan(0);
+  });
+
   it('simulates network and not-found failures for development', async () => {
     const { repositories, devTools } = await signedInAs('alex@example.com');
     devTools.setFailureMode('network');

@@ -735,6 +735,123 @@ await test('reminders: at most 10 per sender per hour', async () => {
   });
 });
 
+await test('abuse limits: 10 new rooms a day per person', async () => {
+  const E = await signUp('eve@example.com', 'Eve');
+  const asE = signedIn(E);
+  for (let i = 0; i < 10; i++) await asE(`select public.create_room($1)`, [`Room ${i}`]);
+  await fails(asE(`select public.create_room('One more')`), { hint: 'rate_limited' });
+});
+
+await test('abuse limits: at most 30 active people in a room', async () => {
+  const F = await signUp('fay@example.com', 'Fay');
+  const [r] = await signedIn(F)(`select * from public.create_room('Big house')`);
+  await db.query(
+    `insert into public.room_members (room_id, display_name, role)
+     select $1, 'Guest ' || g, 'member' from generate_series(1, 29) g`,
+    [r.id],
+  );
+  await fails(
+    db.query(
+      `insert into public.room_members (room_id, display_name, role) values ($1, 'Guest 30', 'member')`,
+      [r.id],
+    ),
+    { hint: 'validation', match: /full/ },
+  );
+});
+
+await test('abuse limits: 120 new expenses per member per hour; retries are not counted', async () => {
+  const G = await signUp('gil@example.com', 'Gil');
+  const asG = signedIn(G);
+  const [r] = await asG(`select * from public.create_room('Solo')`);
+  const [me] = await asG(`select id from public.room_members where room_id = $1`, [r.id]);
+  const add = (key) =>
+    asG(
+      `select * from public.create_expense($1,$2,'water',null,'none',100,now(),null,null,null,$3)`,
+      [r.id, me.id, key],
+    );
+  const first = randomUUID();
+  await add(first);
+  for (let i = 1; i < 120; i++) await add(randomUUID());
+  await fails(add(randomUUID()), { hint: 'rate_limited' });
+  const [again] = await add(first);
+  assert.equal(again.idempotency_key, first);
+});
+
+await test('account deletion: rooms pass on, history stays, the person is anonymised', async () => {
+  const H = await signUp('hana@example.com', 'Hana');
+  const I = await signUp('ivan@example.com', 'Ivan');
+  const J = await signUp('jo@example.com', 'Jo');
+  const [asH, asI, asJ] = [signedIn(H), signedIn(I), signedIn(J)];
+  const [r] = await asH(`select * from public.create_room('Delete test')`);
+  const [inv] = await asH(`select code from public.get_room_invite($1)`, [r.id]);
+  await asI(`select * from public.join_room($1)`, [inv.code]);
+  await asJ(`select * from public.join_room($1)`, [inv.code]);
+  const m = await asH(`select id, user_id from public.room_members where room_id = $1`, [r.id]);
+  const id = (u) => m.find((x) => x.user_id === u.id).id;
+  await asH(`select * from public.register_push_token($1, 'android')`, [
+    'ExponentPushToken[hana-phone-0000000001]',
+  ]);
+  // Hana paid 300.00 for all three: Ivan and Jo owe her 100.00 each.
+  await asH(
+    `select * from public.create_expense($1,$2,'water',null,'equal',30000,now(),$3,null,null,$4)`,
+    [r.id, id(H), [id(H), id(I), id(J)], randomUUID()],
+  );
+
+  await fails(anon(`select public.prepare_account_deletion()`));
+  await asH(`select public.prepare_account_deletion()`);
+  await asH(`select public.prepare_account_deletion()`); // safe to run twice
+
+  assert.equal((await asH(`select * from public.rooms`)).length, 0);
+  const after = await asI(
+    `select id, user_id, role, status, display_name from public.room_members where room_id = $1`,
+    [r.id],
+  );
+  const hana = after.find((x) => x.id === id(H));
+  assert.equal(hana.status, 'left');
+  assert.equal(hana.role, 'member');
+  assert.equal(hana.display_name, 'Former roommate');
+  assert.equal(after.find((x) => x.id === id(I)).role, 'owner');
+  assert.equal(after.find((x) => x.id === id(J)).role, 'member');
+  const [room] = await asI(`select owner_user_id from public.rooms where id = $1`, [r.id]);
+  assert.equal(room.owner_user_id, I.id);
+  const debts = await asI(`select * from public.get_room_balances($1)`, [r.id]);
+  assert.equal(debts.length, 2);
+  assert.ok(
+    debts.every((d) => d.creditor_member_id === id(H) && Number(d.amount_centavos) === 10000),
+  );
+  const tokens = await db.query(`select 1 from private.push_tokens where user_id = $1`, [H.id]);
+  assert.equal(tokens.rows.length, 0);
+  // The new owner can void now.
+  const [e] = await asI(`select id from public.expenses where room_id = $1`, [r.id]);
+  await asI(`select public.void_expense($1)`, [e.id]);
+
+  // Then the Edge Function deletes the sign-in account.
+  await db.transaction(async (tx) => {
+    await tx.query(`set local role supabase_auth_admin`);
+    await tx.query(`delete from auth.users where id = $1`, [H.id]);
+  });
+  const gone = await db.query(`select user_id from public.room_members where id = $1`, [id(H)]);
+  assert.equal(gone.rows[0].user_id, null);
+  assert.equal(
+    (await db.query(`select 1 from public.profiles where id = $1`, [H.id])).rows.length,
+    0,
+  );
+});
+
+await test('account deletion: a room with nobody left keeps its records and no owner', async () => {
+  const K = await signUp('kai@example.com', 'Kai');
+  const asK = signedIn(K);
+  const [r] = await asK(`select * from public.create_room('Solo room')`);
+  await asK(`select public.prepare_account_deletion()`);
+  const room = await db.query(`select owner_user_id from public.rooms where id = $1`, [r.id]);
+  assert.equal(room.rows[0].owner_user_id, null);
+  const active = await db.query(
+    `select 1 from public.room_members where room_id = $1 and status = 'active'`,
+    [r.id],
+  );
+  assert.equal(active.rows.length, 0);
+});
+
 await test('RLS is on everywhere and API roles have no write grants', async () => {
   const noRls = (
     await db.query(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace

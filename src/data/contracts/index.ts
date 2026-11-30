@@ -48,6 +48,12 @@ export interface AuthRepository {
   signIn(input: { email: string; password: string }): Promise<User>;
   register(input: { displayName: string; email: string; password: string }): Promise<User>;
   signOut(): Promise<void>;
+  /**
+   * Permanently deletes the signed-in person's account, then signs out. Rooms and their records
+   * stay for the other roommates: the person shows as "Former roommate" and a room they owned
+   * passes to its longest-standing member.
+   */
+  deleteAccount(): Promise<void>;
   /** The person signed in on this device from a saved session, or null. Called at launch. */
   restoreSession(): Promise<User | null>;
   /** Calls `listener` when the saved session ends on its own (expired or revoked). */

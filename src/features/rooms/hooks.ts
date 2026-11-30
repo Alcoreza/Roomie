@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { roomRepository } from '@/data';
+import { DELETED_MEMBER_NAME } from '@/domain/labels';
 import type { ID, RoomMember } from '@/domain/models';
 import { useSession, useSignedInUser } from '@/providers/SessionProvider';
 
@@ -53,10 +54,14 @@ export function buildDirectory(members: RoomMember[], currentUserId: ID): Member
   const nameOf = (id: ID) => {
     const m = byId.get(id);
     if (!m) return 'Former member';
-    return m.status === 'active' ? m.displayName : `${m.displayName} (left)`;
+    if (m.status === 'active' || m.displayName === DELETED_MEMBER_NAME) return m.displayName;
+    return `${m.displayName} (left)`;
   };
-  const shortNameOf = (id: ID) =>
-    id === current?.id ? 'You' : (nameOf(id).split(' ')[0] ?? nameOf(id));
+  const shortNameOf = (id: ID) => {
+    if (id === current?.id) return 'You';
+    const name = nameOf(id);
+    return name === DELETED_MEMBER_NAME ? name : (name.split(' ')[0] ?? name);
+  };
   return { active, byId, nameOf, shortNameOf, current };
 }
 

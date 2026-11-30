@@ -28,6 +28,23 @@ export function useRegister() {
   });
 }
 
+/** Permanently deletes the account, then leaves this phone signed out with nothing cached. */
+export function useDeleteAccount() {
+  const { setUser } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      // While still signed in: stop this phone getting reminders.
+      await unregisterThisDevice();
+      await authRepository.deleteAccount();
+    },
+    onSuccess: () => {
+      queryClient.clear();
+      setUser(null);
+    },
+  });
+}
+
 export function useSignOut() {
   const { setUser } = useSession();
   const queryClient = useQueryClient();

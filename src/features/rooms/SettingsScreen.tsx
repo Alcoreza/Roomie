@@ -23,6 +23,7 @@ import { useSession, useSignedInUser } from '@/providers/SessionProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { radius, spacing, useColors } from '@/theme';
 
+import { DeleteAccountDialog } from '../auth/DeleteAccountDialog';
 import { useSignOut } from '../auth/hooks';
 import { RemindersSetting } from '../notifications/RemindersSetting';
 import { useMemberDirectory, useRoom } from './hooks';
@@ -38,6 +39,7 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
   const { directory } = useMemberDirectory(roomId);
   const signOut = useSignOut();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [failureMode, setFailureMode] = useState(dataDevTools?.getFailureMode() ?? 'none');
 
   return (
@@ -122,6 +124,15 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
           divider
           testID="settings-sign-out"
         />
+        <ListRow
+          title="Delete account"
+          leading={<Icon name="trash" size={22} color={colors.danger} />}
+          destructive
+          showChevron={false}
+          onPress={() => setConfirmDelete(true)}
+          divider
+          testID="settings-delete-account"
+        />
       </Card>
 
       <SectionHeader title="Privacy" />
@@ -197,6 +208,7 @@ export function SettingsScreen({ roomId }: { roomId: ID }) {
         onCancel={() => setConfirmSignOut(false)}
         onConfirm={() => signOut.mutate()}
       />
+      <DeleteAccountDialog visible={confirmDelete} onClose={() => setConfirmDelete(false)} />
     </Screen>
   );
 }

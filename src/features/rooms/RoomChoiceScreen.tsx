@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Rumi } from '@/components/brand/rumi';
@@ -7,6 +8,7 @@ import { AppText, Button, Card, Icon, ListRow, Screen, SectionHeader } from '@/c
 import { useSession, useSignedInUser } from '@/providers/SessionProvider';
 import { spacing, useColors } from '@/theme';
 
+import { DeleteAccountDialog } from '../auth/DeleteAccountDialog';
 import { useSignOut } from '../auth/hooks';
 import { useMyRooms } from './hooks';
 
@@ -17,6 +19,7 @@ export function RoomChoiceScreen() {
   const { selectRoom } = useSession();
   const rooms = useMyRooms();
   const signOut = useSignOut();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const firstName = user.displayName.split(' ')[0] ?? user.displayName;
 
   return (
@@ -84,6 +87,13 @@ export function RoomChoiceScreen() {
         onPress={() => signOut.mutate()}
         loading={signOut.isPending}
       />
+      <Button
+        title="Delete account"
+        variant="ghost"
+        onPress={() => setConfirmDelete(true)}
+        testID="room-choice-delete-account"
+      />
+      <DeleteAccountDialog visible={confirmDelete} onClose={() => setConfirmDelete(false)} />
     </Screen>
   );
 }

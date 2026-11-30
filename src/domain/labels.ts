@@ -89,3 +89,6 @@ export const ACTIVITY_VERBS: Record<ActivityType, string> = {
   settlement_voided: 'voided a payment',
   invite_regenerated: 'made a new invite code',
 };
+
+/** Name shown for someone who deleted their account (set by the server, kept in history). */
+export const DELETED_MEMBER_NAME = 'Former roommate';

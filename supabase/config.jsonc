@@ -158,15 +158,7 @@
 
     // Store analytical data in S3 for running ETL jobs over Iceberg Catalog
     // This feature is only available on the hosted platform.
-    // Edge Functions. verify_jwt stays on: the platform rejects calls without a valid user JWT
-  // before the function runs, and the function then checks everything again in the database.
-  "functions": {
-    "send-reminder": {
-      "verify_jwt": true
-    }
-  },
-
-  "analytics": {
+    "analytics": {
       "enabled": false,
       "max_namespaces": 5,
       "max_tables": 10,
@@ -188,6 +180,17 @@
       // "buckets": {
       //   "documents-openai": {}
       // },
+    }
+  },
+
+  // Edge Functions. verify_jwt stays on: the platform rejects calls without a valid user JWT
+  // before the function runs, and the function then checks everything again in the database.
+  "functions": {
+    "send-reminder": {
+      "verify_jwt": true
+    },
+    "delete-account": {
+      "verify_jwt": true
     }
   },
 

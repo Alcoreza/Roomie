@@ -187,6 +187,23 @@ is the web no-op). Permission is never requested at launch: a one-time soft card
 ("Get reminders from roommates") or the Settings switch asks first. The Android channel is
 `reminders`.
 
+### Account deletion and abuse limits (2026-11-30)
+
+- `public.prepare_account_deletion()` (authenticated): for each active membership of the
+  caller, locks the room, marks the membership `left` and `member`, and if they owned the room
+  makes the longest-standing active member the owner (`room_members.role` and
+  `rooms.owner_user_id`); a room with nobody left keeps its records and no owner. Renames every
+  membership of the caller to "Former roommate" and deletes their push tokens, notification
+  setting and sent reminders. Safe to run twice.
+- Edge Function `supabase/functions/delete-account` (`verify_jwt` on): reads the user from the
+  JWT with `auth.getUser`, calls `prepare_account_deletion` as the caller, then
+  `auth.admin.deleteUser` with the secret key. Deleting `auth.users` cascades to the profile,
+  sessions and join-code attempts and nulls `room_members.user_id` / `rooms.owner_user_id`.
+  Ledger rows are never touched. App: Settings > Delete account, and on the room choice screen.
+- Abuse limits (BEFORE INSERT triggers, `20261130090000_prelaunch_hardening.sql`): 10 new rooms
+  per person per 24 hours, 30 active members per room, 120 expenses and 120 payments per member
+  per hour (`rate_limited` / `validation`). Voids take the same room lock as payments.
+
 ### Error convention
 
 RPC errors use `SQLSTATE P0001` with `HINT` set to a `RepositoryErrorCode`:
@@ -235,7 +252,7 @@ Decided by the person (see the decision log). Change them only when the person a
 
 Still open (keep current defaults, don't build without asking): receiver confirmation of
 payments, leaving a room / removing members / transferring ownership (statuses exist, no
-functions yet), account deletion and retention, final app ID (`com.myroomie.app` is a
+functions yet), data retention after account deletion, final app ID (`com.myroomie.app` is a
 placeholder).
 
 ---
@@ -386,6 +403,7 @@ npx supabase db push --remote --dry-run
 npm run db:push -- --yes        # apply to the linked hosted project (ask first)
 npx supabase db advisors --remote --type all --level info
 npx supabase functions deploy send-reminder   # deploy the Edge Function (ask first)
+npx supabase functions deploy delete-account  # deploy the Edge Function (ask first)
 npx expo start                  # run the app (Expo Go; push needs a development or APK build)
 ```
 
@@ -406,7 +424,7 @@ Ask the person before starting anything that is still an open question.
    a password reset flow (needs deep links: `myroomie://`).
 4. Remember the last open room across launches.
 5. Leave room / remove member / transfer ownership, once the rules are decided.
-6. Account deletion (required by app stores) and data retention, once decided.
+6. Data retention period after account deletion, once decided (deletion itself is built).
 7. Realtime updates for the room (Supabase Realtime with RLS) instead of refetch-on-focus.
 8. Generated database types (`npx supabase gen types typescript --linked`) to replace the
    hand-written row types in `mappers.ts`.

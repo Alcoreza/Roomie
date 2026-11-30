@@ -43,6 +43,7 @@ const ICONS = {
   copy: { ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' },
   refresh: { ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' },
   void: { ios: 'nosign', android: 'block', web: 'block' },
+  trash: { ios: 'trash', android: 'delete', web: 'delete' },
   swap: { ios: 'arrow.up.arrow.down', android: 'swap_vert', web: 'swap_vert' },
   room: { ios: 'building.2', android: 'apartment', web: 'apartment' },
   key: { ios: 'number', android: 'tag', web: 'tag' },

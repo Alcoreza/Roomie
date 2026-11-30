@@ -1,4 +1,5 @@
 import { amountOwed, calculatePairwiseBalances } from '@/domain/calculateBalances';
+import { DELETED_MEMBER_NAME } from '@/domain/labels';
 import { MAX_AMOUNT_CENTAVOS } from '@/domain/money';
 import type {
   ActivityEvent,
@@ -204,6 +205,31 @@ export function createMockBackend(options: MockBackendOptions = {}): {
         }),
       signOut: () =>
         respond(() => {
+          state.currentUserId = null;
+        }),
+      // Same rules as prepare_account_deletion() in the database.
+      deleteAccount: () =>
+        respond(() => {
+          const user = requireUser();
+          for (const m of state.db.members.filter((x) => x.userId === user.id)) {
+            const wasActiveOwner = m.status === 'active' && m.role === 'owner';
+            if (m.status === 'active') m.status = 'left';
+            m.role = 'member';
+            m.displayName = DELETED_MEMBER_NAME;
+            if (wasActiveOwner) {
+              const successor = state.db.members
+                .filter((x) => x.roomId === m.roomId && x.status === 'active')
+                .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt))[0];
+              const room = state.db.rooms.find((r) => r.id === m.roomId);
+              if (successor) successor.role = 'owner';
+              if (room) room.ownerUserId = successor?.userId ?? '';
+            }
+          }
+          state.db.users = state.db.users.filter((u) => u.id !== user.id);
+          state.mutedUserIds.delete(user.id);
+          for (const [token, owner] of state.devices) {
+            if (owner === user.id) state.devices.delete(token);
+          }
           state.currentUserId = null;
         }),
       // Demo sessions are never saved, so there is nothing to restore after a restart.
