@@ -5,8 +5,8 @@ A private shared-expense app for 3–4 person dorm rooms. It answers one questio
 
 The app runs on built-in demo data by default, or on the live **Supabase** backend (email and
 password sign-in, strict row-level security) when `.env.local` sets
-`EXPO_PUBLIC_DATA_MODE=supabase`. See [`BACKEND.md`](BACKEND.md). There is no file upload,
-notification service or payment gateway.
+`EXPO_PUBLIC_DATA_MODE=supabase`. See [`BACKEND.md`](BACKEND.md). Push is used only for
+manual payment reminders. There is no file upload or payment gateway.
 
 - Product rules: `PRODUCT_PLAN.md` · Implementation brief: `FRONTEND_ARCHITECTURE.md`
   (both in `D:\Documents\Development\Plans\Roomie`)
@@ -119,10 +119,15 @@ Rules the code follows:
 - Only a display name and email are collected. No phone number, school or address.
 - The app never asks for Meralco, bank, card or e-wallet logins, and never moves money.
 - `EXPO_PUBLIC_*` values are readable by anyone who installs the app. Never put secrets there.
-- Done: Supabase Auth, row-level security, server-side rules and a join-code rate limit.
-  Before public release: custom SMTP with email confirmation back on, privacy policy and terms,
-  account deletion and export.
-  See `docs/obsidian/Progress/Roadmap.md`.
+- Done: Supabase Auth, row-level security, server-side rules, a join-code rate limit, abuse
+  limits on rooms, members, expenses and payments (pre-launch audit, 2026-11-30), and account
+  deletion (**Settings > Delete account**: rooms and records stay, the person shows as
+  "Former roommate", ownership passes to the earliest-joined member).
+- Release builds refuse to start without `EXPO_PUBLIC_DATA_MODE`, block unused Android
+  permissions and turn off Android cloud backup.
+- Before the store: privacy policy and account deletion web pages, final app ID. Before
+  promoting publicly: custom SMTP with Confirm email back on. Full list in
+  [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
 
 ## Building an APK
 
@@ -132,6 +137,17 @@ Rules the code follows:
 variable. Expo Go is fine for screens and logic, but test native behaviour (keyboard, Android
 Back, push reminders) on the APK. Confirm the app identifier before the first store upload:
 `com.myroomie.app` in `app.config.ts` is a placeholder and can't change afterwards.
+
+## Marketing assets
+
+- `posters/`: five posters (Home, Add expense, Meralco, Split, Balances), each in feed
+  (1080×1350) and story (1080×1920) sizes. Sources (HTML template, screenshots, fonts,
+  `render.js`) are in `posters/source`.
+- `video/`: a 55-second teaser built with HyperFrames, vertical (1080×1920) and landscape
+  (1920×1080). Edit the copy and timing in `video/build.mjs`, then rebuild with
+  `node video/build.mjs` and render with the HyperFrames CLI (`npm run render` inside `video/`).
+  Finished files are in `video/renders`. Music: "Sunny Acoustic Pop" from Pixabay, used under
+  the Pixabay Content License.
 
 ## Manual device checklist (small screens)
 

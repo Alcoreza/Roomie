@@ -1,17 +1,20 @@
 ---
 tags: [architecture, backend, security]
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Backend (Supabase)
 
 Schema: the ordered SQL files under `supabase/migrations/`. The initial schema is followed by
 foreign-key indexes, trigger protection that prevents privileged deletion of ledger history,
-and `expenses.description` (required for the "other" category, 2–60 characters).
+`expenses.description` (required for the "other" category, 2–60 characters), payment
+reminders, payer-or-receiver payments, pre-launch hardening and account deletion (8
+migrations, all live on 2026-11-30).
 Tests: `supabase/tests/database.test.mjs` (`npm run test:db`, in-memory Postgres, no Docker).
 Hosted: linked with `npx supabase link`; apply new migrations with `npm run db:push`.
-The Supabase advisor warns that signed-in users can run the 10 `SECURITY DEFINER` RPCs. That
-is intended: they are the write API and check the caller themselves.
+The Supabase advisor warns that signed-in users can run the `SECURITY DEFINER` RPCs. That
+is intended: they are the write API and check the caller themselves. The only other expected
+warning is leaked password protection (needs Pro, deferred).
 
 ## Security model
 
@@ -32,6 +35,19 @@ The app is public, so the database is the security boundary. Client checks are o
 - **Anonymous sign-ins refused** by the RPCs even if someone turns them on.
 - Sign-up metadata (`display_name`) is user-controlled, so it is only a display name, never
   used for authorization.
+- **Abuse limits** (2026-11-30): 10 new rooms per person per day, 30 active members per room,
+  120 expenses and 120 payments per member per hour. Voids take the room lock.
+- **Default privileges:** new `public` functions get no `EXECUTE` for `PUBLIC`/`anon`.
+
+## Account deletion (2026-11-30)
+
+Settings > Delete account calls the `delete-account` Edge Function (`verify_jwt` on). It runs
+`prepare_account_deletion()` as the caller, then deletes the Auth user with the secret key.
+
+- Rooms and ledger records stay. The person's memberships become `left` and show as "Former
+  roommate".
+- Owned rooms pass to the earliest-joined active member; an empty room keeps its records.
+- Push tokens, the mute setting and sent reminders are deleted.
 
 ## Tables
 
@@ -71,11 +87,12 @@ The current hosted-development setting intentionally differs where noted:
 - **Development only:** email/password authentication is enabled, but **Confirm email is
   currently off** so account creation can be tested without the hosted provider's restricted
   email service.
-- **Before public release:** configure custom SMTP, turn Confirm email back on, and verify the
-  complete confirmation-link flow. Secure password change should remain on.
+- **Before promoting publicly:** configure custom SMTP, turn Confirm email back on, and verify
+  the complete confirmation-link flow. Deferred on 2026-11-30 (no domain yet). Secure password
+  change should remain on.
 - Minimum password length 8, letters and digits.
 - Anonymous sign-ins off. Manual linking off.
-- Leaked password protection on (paid plans).
+- Leaked password protection: needs Supabase Pro, deferred on 2026-11-30.
 - Data API exposes `public` only; GraphQL not needed.
 
 ## Keys
@@ -101,7 +118,8 @@ The current hosted-development setting intentionally differs where noted:
 
 ## Not built yet
 
-- Leaving a room, removing a member, transferring ownership, account deletion flow.
+- Leaving a room, removing a member, transferring ownership by choice (only automatic on
+  account deletion).
 - Realtime updates.
 
 See [[Data layer]], [[Decision log]], [[Open questions]].

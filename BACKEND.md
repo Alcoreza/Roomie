@@ -96,9 +96,18 @@ Boundaries (ESLint enforces part of this):
     start with a `sb_secret_…` or `service_role` key. Never commit keys, tokens or the
     database password, and never print them in logs or chat.
 
+13. **Default privileges:** since 2026-11-30, a new function in `public` gets no `EXECUTE`
+    for `PUBLIC` or `anon` unless its migration grants it on purpose. Still write the explicit
+    `revoke` / `grant` pair in every migration.
+14. **Abuse limits** (BEFORE INSERT triggers): 10 new rooms per person per 24 hours, 30 active
+    members per room, 120 expenses and 120 payments per member per hour. Retries with the
+    same idempotency key are not counted.
+
 The Supabase security advisor reports "Signed-In Users Can Execute SECURITY DEFINER
-Function" for the 10 RPCs. That is expected: they are the write API. Any **new** warning or
-any error is not expected and must be fixed.
+Function" for the RPCs callable by `authenticated`. That is expected: they are the write API.
+The other expected warning is **leaked password protection off** (needs Supabase Pro;
+deferred by the person on 2026-11-30). Any **new** warning or any error is not expected and
+must be fixed.
 
 ---
 
@@ -116,6 +125,13 @@ Migrations (apply in order):
   the reminder log (all in `private`), plus the reminder RPCs. See "Payment reminders" below.
 - `supabase/migrations/20261129160000_settlements_recorded_by_involved.sql`: replaces
   `create_settlement` so only the payer or the receiver can record a payment (rule 6a).
+- `supabase/migrations/20261130090000_prelaunch_hardening.sql`: abuse limits (BEFORE INSERT
+  triggers), voids take the room lock, and new `public` functions get no `EXECUTE` for
+  `PUBLIC`/`anon` by default. No product rule changes.
+- `supabase/migrations/20261130100000_account_deletion.sql`: `prepare_account_deletion()` for
+  the `delete-account` Edge Function. See "Account deletion and abuse limits" below.
+
+All eight are live on the hosted project (the last two pushed on 2026-11-30).
 
 ### Tables
 
@@ -200,6 +216,9 @@ is the web no-op). Permission is never requested at launch: a one-time soft card
   `auth.admin.deleteUser` with the secret key. Deleting `auth.users` cascades to the profile,
   sessions and join-code attempts and nulls `room_members.user_id` / `rooms.owner_user_id`.
   Ledger rows are never touched. App: Settings > Delete account, and on the room choice screen.
+- Deployed 2026-11-30. `send-reminder` was redeployed the same day with
+  `@supabase/supabase-js` pinned to 2.119.2 (was `@2`). Both functions keep `verify_jwt` on
+  in `supabase/config.jsonc`.
 - Abuse limits (BEFORE INSERT triggers, `20261130090000_prelaunch_hardening.sql`): 10 new rooms
   per person per 24 hours, 30 active members per room, 120 expenses and 120 payments per member
   per hour (`rate_limited` / `validation`). Voids take the same room lock as payments.
@@ -255,6 +274,10 @@ payments, leaving a room / removing members / transferring ownership (statuses e
 functions yet), data retention after account deletion, final app ID (`com.myroomie.app` is a
 placeholder).
 
+Decided 2026-11-30, **account deletion**: rooms and their records stay; the deleted person is
+shown as "Former roommate"; if they owned a room, ownership passes to the earliest-joined active
+member. Built in `prepare_account_deletion` + the `delete-account` Edge Function.
+
 ---
 
 ## 6. Flows
@@ -265,7 +288,9 @@ placeholder).
 options: { data: { display_name } } })`.
 2. Trigger `private.handle_new_user` creates `public.profiles` (cleaned name; falls back to
    the email's local part, then "Roommate").
-3. Email confirmation is required, so `signUp` returns no session. The adapter throws
+3. **Hosted setting today: Confirm email is off** (deferred on 2026-11-30 until there is a
+   domain and custom SMTP), so `signUp` returns a session and the person is signed in at once.
+   Once it is turned on: `signUp` returns no session. The adapter throws
    `email_not_confirmed` with "We sent a confirmation link to …". The same answer is given
    whether or not the email was already registered (no account enumeration).
 4. Sign in → `signInWithPassword` → load profile → `User { id, displayName, email }`.
@@ -418,8 +443,9 @@ Ask the person before starting anything that is still an open question.
 
 1. End-to-end test with a real account in Expo Go (sign up → confirm → room → expense →
    payment → void).
-2. Confirm hosted Auth settings: email confirmation on, password min 8 with letters and
-   digits, anonymous sign-ins off, leaked-password protection (paid plans).
+2. Before promoting the app publicly: custom SMTP, then Confirm email on (deferred
+   2026-11-30, no domain yet). Leaked-password protection needs Supabase Pro (deferred). The
+   rest of hosted Auth (password min 8 with letters and digits, anonymous sign-ins off) is set.
 3. Friendlier "check your email" screen after sign-up (today it is an inline message), and
    a password reset flow (needs deep links: `myroomie://`).
 4. Remember the last open room across launches.

@@ -1,0 +1,1150 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 17,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 16 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into separate .html files under compositions/ and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"copy-hook\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#copy-hook",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"copy-hook\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"copy-home\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#copy-home",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"copy-home\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"copy-expense\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#copy-expense",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"copy-expense\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"copy-meralco\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#copy-meralco",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"copy-meralco\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"copy-billing\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#copy-billing",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"copy-billing\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"copy-split\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#copy-split",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"copy-split\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"copy-settle\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#copy-settle",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"copy-settle\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"hook-art\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#hook-art",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"hook-art\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"phone-stage\"> is a timeline element that contains nested <div id=\"floor\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#phone-stage",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"phone-stage\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"p-home\"> is a timeline element that contains nested <div id=\"p-home-card\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#p-home",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"p-home\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"p-expense\"> is a timeline element that contains nested <div id=\"p-expense-card\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#p-expense",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"p-expense\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"p-meralco\"> is a timeline element that contains nested <div id=\"p-meralco-card\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#p-meralco",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"p-meralco\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"p-billing\"> is a timeline element that contains nested <div id=\"p-billing-card\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#p-billing",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"p-billing\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"p-split\"> is a timeline element that contains nested <div id=\"p-split-card\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#p-split",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"p-split\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"p-remind\"> is a timeline element that contains nested <div id=\"p-remind-card\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#p-remind",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"p-remind\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"endcard\"> is a timeline element that contains nested <svg id=\"rumi-end\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#endcard",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Documents\\Development\\Roomie\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"endcard\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "multiple_root_compositions",
+        "severity": "error",
+        "message": "Multiple root-level HTML files with data-composition-id: index.html, landscape.html. The runtime may discover both as entry points, causing duplicate audio playback.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "A project should have exactly one root index.html with data-composition-id. Remove or rename extra files."
+      }
+    ],
+    "filesScanned": 1
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 12,
+    "infoCount": 4,
+    "findings": [
+      {
+        "code": "container_overflow",
+        "severity": "warning",
+        "time": 9.167,
+        "selector": "#scr-meralco-prepaid",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 743.24,
+          "top": 781.97,
+          "right": 1182.04,
+          "bottom": 1730.68,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "containerSelector": "div.shotbox",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 327.63,
+          "top": 786.24,
+          "right": 753.05,
+          "bottom": 1711.91,
+          "width": 425.42,
+          "height": 925.67
+        },
+        "overflow": {
+          "right": 428.99,
+          "top": 4.27,
+          "bottom": 18.77
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "scr-meralco-prepaid",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 743.24,
+          "y": 781.97,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "firstSeen": 9.167,
+        "lastSeen": 21.389,
+        "occurrences": 3,
+        "heldMs": 0,
+        "times": [
+          9.167,
+          15.278,
+          21.389
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "warning",
+        "time": 9.167,
+        "selector": "#scr-split-postpaid",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 310.58,
+          "top": 1694.03,
+          "right": 743.24,
+          "bottom": 2670.16,
+          "width": 432.66,
+          "height": 976.14
+        },
+        "containerSelector": "div.shotbox",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 327.63,
+          "top": 786.24,
+          "right": 753.05,
+          "bottom": 1711.91,
+          "width": 425.42,
+          "height": 925.67
+        },
+        "overflow": {
+          "left": 17.05,
+          "bottom": 958.25
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "scr-split-postpaid",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 310.58,
+          "y": 1694.03,
+          "width": 432.66,
+          "height": 976.14
+        },
+        "firstSeen": 9.167,
+        "lastSeen": 33.611,
+        "occurrences": 5,
+        "heldMs": 0,
+        "times": [
+          9.167,
+          15.278,
+          21.389,
+          27.5,
+          33.611
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "warning",
+        "time": 9.167,
+        "selector": "#scr-meralco",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": 743.24,
+          "top": 781.97,
+          "right": 1182.04,
+          "bottom": 1730.68,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "containerSelector": "div.shotbox",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 327.63,
+          "top": 786.24,
+          "right": 753.05,
+          "bottom": 1711.91,
+          "width": 425.42,
+          "height": 925.67
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "scr-meralco",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 743.24,
+          "y": 781.97,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "firstSeen": 9.167,
+        "lastSeen": 15.278,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          9.167,
+          15.278
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "warning",
+        "time": 9.167,
+        "selector": "#scr-meralco-prepaid",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": 743.24,
+          "top": 781.97,
+          "right": 1182.04,
+          "bottom": 1730.68,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "containerSelector": "div.shotbox",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 327.63,
+          "top": 786.24,
+          "right": 753.05,
+          "bottom": 1711.91,
+          "width": 425.42,
+          "height": 925.67
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "scr-meralco-prepaid",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 743.24,
+          "y": 781.97,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "firstSeen": 9.167,
+        "lastSeen": 21.389,
+        "occurrences": 3,
+        "heldMs": 0,
+        "times": [
+          9.167,
+          15.278,
+          21.389
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "warning",
+        "time": 9.167,
+        "selector": "#scr-split-postpaid",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": 310.58,
+          "top": 1694.03,
+          "right": 743.24,
+          "bottom": 2670.16,
+          "width": 432.66,
+          "height": 976.14
+        },
+        "containerSelector": "div.shotbox",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 327.63,
+          "top": 786.24,
+          "right": 753.05,
+          "bottom": 1711.91,
+          "width": 425.42,
+          "height": 925.67
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "scr-split-postpaid",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 310.58,
+          "y": 1694.03,
+          "width": 432.66,
+          "height": 976.14
+        },
+        "firstSeen": 9.167,
+        "lastSeen": 33.611,
+        "occurrences": 5,
+        "heldMs": 0,
+        "times": [
+          9.167,
+          15.278,
+          21.389,
+          27.5,
+          33.611
+        ]
+      },
+      {
+        "selector": "#h-hook",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 159.3,
+          "y": 351,
+          "width": 761.4,
+          "height": 234
+        },
+        "time": 3.056,
+        "rect": {
+          "left": 159.3,
+          "top": 351,
+          "right": 920.7,
+          "bottom": 585,
+          "width": 761.4,
+          "height": 234
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Four roommates. One bill.",
+        "message": "<h1> \"Four roommates. One bill.\" is outside the safe area: YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 3.056,
+        "lastSeen": 3.056,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.056
+        ]
+      },
+      {
+        "selector": "#chip-3 > span:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 758.98,
+          "y": 840,
+          "width": 72.04,
+          "height": 41
+        },
+        "time": 3.056,
+        "rect": {
+          "left": 758.98,
+          "top": 840,
+          "right": 831.02,
+          "bottom": 881,
+          "width": 72.04,
+          "height": 41
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Dana",
+        "message": "<span> \"Dana\" is outside the safe area: TikTok (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 3.056,
+        "lastSeen": 3.056,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.056
+        ]
+      },
+      {
+        "selector": "#h-home",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 155.94,
+          "y": 351,
+          "width": 768.11,
+          "height": 234
+        },
+        "time": 9.167,
+        "rect": {
+          "left": 155.94,
+          "top": 351,
+          "right": 924.05,
+          "bottom": 585,
+          "width": 768.11,
+          "height": 234
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Who owes what, at a glance.",
+        "message": "<h1> \"Who owes what, at a glance.\" is outside the safe area: YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 9.167,
+        "lastSeen": 9.167,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9.167
+        ]
+      },
+      {
+        "selector": "#h-expense",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 155.64,
+          "y": 351,
+          "width": 768.7,
+          "height": 234
+        },
+        "time": 15.278,
+        "rect": {
+          "left": 155.64,
+          "top": 351,
+          "right": 924.34,
+          "bottom": 585,
+          "width": 768.7,
+          "height": 234
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Add any expense in a tap.",
+        "message": "<h1> \"Add any expense in a tap.\" is outside the safe area: YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 15.278,
+        "lastSeen": 15.278,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15.278
+        ]
+      },
+      {
+        "selector": "#sub-settle-0",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 169.42,
+          "y": 596,
+          "width": 741.16,
+          "height": 51
+        },
+        "time": 45.833,
+        "rect": {
+          "left": 169.42,
+          "top": 596,
+          "right": 910.58,
+          "bottom": 647,
+          "width": 741.16,
+          "height": 51
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Record payments. Send a friendly reminder.",
+        "message": "<p> \"Record payments. Send a friendly reminder.\" is outside the safe area: YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 45.833,
+        "lastSeen": 45.833,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          45.833
+        ]
+      },
+      {
+        "selector": "#end-word",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 276.42,
+          "y": 863,
+          "width": 587.14,
+          "height": 169
+        },
+        "time": 51.944,
+        "rect": {
+          "left": 276.42,
+          "top": 863,
+          "right": 863.56,
+          "bottom": 1032,
+          "width": 587.14,
+          "height": 169
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "MyRoomie",
+        "message": "<div> \"MyRoomie\" is outside the safe area: TikTok (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 51.944,
+        "lastSeen": 51.944,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          51.944
+        ]
+      },
+      {
+        "selector": "#end-tag",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 286.7,
+          "y": 1034,
+          "width": 506.58,
+          "height": 60
+        },
+        "time": 51.944,
+        "rect": {
+          "left": 286.7,
+          "top": 1034,
+          "right": 793.28,
+          "bottom": 1094,
+          "width": 506.58,
+          "height": 60
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Dorm expenses, together.",
+        "message": "<div> \"Dorm expenses, together.\" is outside the safe area: TikTok (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 51.944,
+        "lastSeen": 51.944,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          51.944
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 9.167,
+        "selector": "#scr-home",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 213.96,
+          "top": 787.4,
+          "right": 635.74,
+          "bottom": 1706.77,
+          "width": 421.78,
+          "height": 919.37
+        },
+        "containerSelector": "div.shotbox",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 327.63,
+          "top": 786.24,
+          "right": 753.05,
+          "bottom": 1711.91,
+          "width": 425.42,
+          "height": 925.67
+        },
+        "overflow": {
+          "left": 113.67
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "scr-home",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 213.96,
+          "y": 787.4,
+          "width": 421.78,
+          "height": 919.37
+        },
+        "firstSeen": 9.167,
+        "lastSeen": 9.167,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9.167
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 9.167,
+        "selector": "#scr-expense",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 743.24,
+          "top": 781.97,
+          "right": 1182.04,
+          "bottom": 1730.68,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "containerSelector": "div.shotbox",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 327.63,
+          "top": 786.24,
+          "right": 753.05,
+          "bottom": 1711.91,
+          "width": 425.42,
+          "height": 925.67
+        },
+        "overflow": {
+          "right": 428.99,
+          "top": 4.27,
+          "bottom": 18.77
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "scr-expense",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 743.24,
+          "y": 781.97,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "firstSeen": 9.167,
+        "lastSeen": 9.167,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9.167
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 9.167,
+        "selector": "#scr-meralco",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 743.24,
+          "top": 781.97,
+          "right": 1182.04,
+          "bottom": 1730.68,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "containerSelector": "div.shotbox",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 327.63,
+          "top": 786.24,
+          "right": 753.05,
+          "bottom": 1711.91,
+          "width": 425.42,
+          "height": 925.67
+        },
+        "overflow": {
+          "right": 428.99,
+          "top": 4.27,
+          "bottom": 18.77
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "scr-meralco",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 743.24,
+          "y": 781.97,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "firstSeen": 9.167,
+        "lastSeen": 15.278,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          9.167,
+          15.278
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 9.167,
+        "selector": "#scr-expense",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": 743.24,
+          "top": 781.97,
+          "right": 1182.04,
+          "bottom": 1730.68,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "containerSelector": "div.shotbox",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 327.63,
+          "top": 786.24,
+          "right": 753.05,
+          "bottom": 1711.91,
+          "width": 425.42,
+          "height": 925.67
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "scr-expense",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 743.24,
+          "y": 781.97,
+          "width": 438.81,
+          "height": 948.7
+        },
+        "firstSeen": 9.167,
+        "lastSeen": 9.167,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9.167
+        ]
+      }
+    ],
+    "duration": 55,
+    "samples": [
+      3.056,
+      9.167,
+      15.278,
+      21.389,
+      27.5,
+      33.611,
+      39.722,
+      45.833,
+      51.944
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 16,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      3.056,
+      15.278,
+      27.5,
+      39.722,
+      51.944
+    ],
+    "checked": 26,
+    "passed": 26
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 4,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"9:41\" renders at 17 px for 45.13 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "9:41",
+        "selector": "div.status > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 385.36,
+          "y": 1714.89,
+          "width": 33.99,
+          "height": 25.15
+        },
+        "time": 4.875,
+        "times": [
+          4.875
+        ],
+        "fontPx": 17.07,
+        "floorPx": 28,
+        "seconds": 45.125,
+        "elements": [
+          {
+            "selector": "div.status > span:nth-of-type(1)",
+            "text": "9:41",
+            "fontPx": 17.07,
+            "time": 4.875,
+            "seconds": 45.125
+          }
+        ]
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 3.13 s (15.25–18.38 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 15.25,
+        "seconds": 3.125,
+        "floorSeconds": 3,
+        "until": 18.375
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 3.38 s (22.63–26.00 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 22.625,
+        "seconds": 3.375,
+        "floorSeconds": 3,
+        "until": 26
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 3.75 s (37.63–41.38 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 37.625,
+        "seconds": 3.75,
+        "floorSeconds": 3,
+        "until": 41.375
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 440
+  },
+  "audio": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "audio_source_unreadable",
+        "severity": "error",
+        "message": "assets/audio/sunny-acoustic-pop.mp3 cannot be read as audio ([FFmpeg] ffprobe not found. Please install FFmpeg.), so the render's audio mix fails and the render stops.",
+        "selector": "#music",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "timeRange": [
+          0,
+          55
+        ],
+        "fixHint": "Point src at a file with an audio track, or re-export this one."
+      }
+    ]
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

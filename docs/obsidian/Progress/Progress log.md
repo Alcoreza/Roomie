@@ -4,6 +4,21 @@ tags: [progress]
 
 # Progress log
 
+## 2026-11-30: Pre-launch audit, account deletion, marketing
+
+- Security audit: migration `20261130090000_prelaunch_hardening.sql` (abuse limits, void lock,
+  default function privileges) and app config hardening (`app.config.ts`, `src/config/env.ts`,
+  dev-only Rumi playground). Committed in `33c5676`.
+- Account deletion: migration `20261130100000_account_deletion.sql`, Edge Function
+  `delete-account`, `DeleteAccountDialog` in Settings and on the room choice screen, mock backend
+  and database tests.
+- Live: both migrations pushed, `delete-account` deployed, `send-reminder` redeployed (pinned
+  supabase-js). Confirmed both functions are active with `verify_jwt` on.
+- Deferred by the person: Confirm email + custom SMTP, leaked password protection (Pro).
+- Skills: Open Design and HeyGen HyperFrames skills added to `.claude/skills` (commit `49d98a5`).
+- Marketing: 5 posters in `posters/`, 55s teaser in `video/` (not yet committed).
+- `RELEASE_CHECKLIST.md` lists what is left before the store. Daily note: [[2026-11-30]].
+
 ## 2026-11-29: APK fixes and payment rules
 
 - Keyboard: `react-native-keyboard-controller` 1.22.7 in `Screen` (fields stay above the

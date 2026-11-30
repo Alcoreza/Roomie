@@ -4,12 +4,13 @@
 > app to a store, or to run a production build for the store, first show them every unchecked
 > item below and confirm they want to go ahead. Tick items here as they are done.
 
-Security audit: 30 Nov 2026. Backend hardening and account deletion are live on Supabase.
+Security audit: 30 Nov 2026. Backend hardening and account deletion are live on Supabase
+(migrations `20261130090000` and `20261130100000`, `delete-account` deployed, `send-reminder`
+redeployed).
 
 ## Must do before the first store upload
 
-- [ ] Commit the audit changes on `backend-notification` (they are live on Supabase but not yet
-      in git).
+- [x] Commit the audit changes on `backend-notification` (commit `33c5676`, 30 Nov 2026).
 - [ ] Pick the final app ID (`com.myroomie.app` is a placeholder and can't change after the first
       upload). Then update `app.config.ts`, add the new Android app in Firebase, download the new
       `google-services.json` and replace the `GOOGLE_SERVICES_JSON` file variable in EAS.
@@ -22,7 +23,10 @@ Security audit: 30 Nov 2026. Backend hardening and account deletion are live on 
       create and join a room, add an expense, record a payment, send a reminder, delete an
       account.
 - [ ] Play Console: store listing (description, screenshots, 512 px icon, feature graphic), Data
-      safety form, content rating, privacy policy URL, account deletion URL.
+      safety form, content rating, privacy policy URL, account deletion URL. Marketing posters
+      (`posters/`) and the teaser video (`video/renders`) can feed the listing; the teaser's
+      Pixabay music is fine for commercial use.
+- [ ] Commit `video/` (teaser project and renders, about 36 MB).
 - [ ] Closed testing: new personal Play developer accounts need at least 12 testers for 14 days
       before publishing to production.
 

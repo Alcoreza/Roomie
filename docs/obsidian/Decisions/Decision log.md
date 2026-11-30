@@ -6,6 +6,58 @@ tags: [decisions]
 
 Use one entry per decision. Newest at the top. Template: [[ADR template]].
 
+## 2026-11-30: Account deletion keeps rooms; ownership passes on
+
+- Decided by the person. Deleting an account never deletes rooms or ledger records, because
+  roommates still need the history. The person's memberships become `left` and are renamed
+  "Former roommate"; their push tokens, mute setting and sent reminders are deleted.
+- If they owned a room, the earliest-joined active member becomes the owner. A room with nobody
+  left keeps its records and has no owner.
+- In the app: Settings > Delete account (also on the room choice screen). Server:
+  `prepare_account_deletion()` (migration `20261130100000`) and the `delete-account` Edge
+  Function, which deletes the Auth user with the secret key. Live on 2026-11-30.
+- Still open: how long data is kept after deletion ([[Open questions]] 5).
+
+## 2026-11-30: Pre-launch hardening (security audit)
+
+- Abuse limits, because Supabase has no per-user API rate limit: 10 new rooms per person per
+  24 hours, 30 active members per room, 120 expenses and 120 payments per member per hour
+  (BEFORE INSERT triggers, migration `20261130090000`). Generous for real roommates.
+- Voids take the same room lock as payments, so a payment can't slip past the no-overpayment
+  check while an expense is being voided.
+- New `public` functions get no `EXECUTE` for `PUBLIC`/`anon` by default.
+- App config: release builds refuse to start without `EXPO_PUBLIC_DATA_MODE` (no shipping the
+  demo by accident); unused Android permissions blocked; Android cloud backup off (the session
+  must not move to another phone); iOS export compliance declared; Rumi playground only in
+  development builds. `send-reminder` pins `@supabase/supabase-js` 2.119.2 and was redeployed.
+- No product rules changed.
+
+## 2026-11-30: Email confirmation and leaked password protection deferred
+
+- The person's choice. Confirm email and custom SMTP wait until there is a domain; they must be
+  on before the app is promoted publicly (and before a forgot-password flow).
+- Leaked password protection needs Supabase Pro, so it stays off for now. It is the one
+  expected advisor warning besides the RPC endpoints.
+- Tracked in `RELEASE_CHECKLIST.md` at the repo root.
+
+## 2026-11-30: More design and video skills in the repo
+
+- Added to `.claude/skills` from Open Design: animate, review-animations, emil-design-eng,
+  motion-design, video-hyperframes, mockup-device-3d, frame-logo-outro, poster-hero and
+  magazine-poster.
+- HeyGen's official hyperframes, hyperframes-cli and hyperframes-registry replace Open Design's
+  hyperframes skill.
+- Use them with impeccable and ui-ux-pro-max when revising UI, motion or marketing assets.
+
+## 2026-11-30: Marketing posters and teaser video
+
+- Five posters in `posters/` (Home, Add expense, Meralco, Split, Balances), feed 1080×1350 and
+  story 1080×1920, built from real app screenshots. Sources in `posters/source`.
+- A 55-second teaser in `video/` (HyperFrames), vertical and landscape cuts generated from one
+  script: `node video/build.mjs`. Renders in `video/renders`.
+- Music: "Sunny Acoustic Pop" from Pixabay under the Pixabay Content License (free for
+  commercial use, no attribution required; the track can't be redistributed on its own).
+
 ## 2026-11-29: Manual payment reminders (push)
 
 - Agreed with the person: a **Remind** button on each Balances card where someone owes the

@@ -1,6 +1,6 @@
 ---
 tags: [moc]
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # MyRoomie: Dorm Expenses Together
@@ -17,13 +17,16 @@ Private shared-expense app for 3–4 person dorm rooms. The main question it ans
 - Progress: [[Progress log]], [[Roadmap]]
 - How-to: [[Run and test]]
 
-## Where things stand (2026-11-29)
+## Where things stand (2026-11-30)
 
-- Supabase backend live (4 migrations, strict RLS, writes only through RPCs). The app runs on
-  demo data or the live backend.
+- Supabase backend live (8 migrations, strict RLS, writes only through RPCs, abuse limits).
+  Payment reminders and account deletion are live. The app runs on demo data or the live
+  backend.
 - Tabs: Home (room overview), Activity (list + calendar), Balances, Settings. Meralco has its
   own page. "Other" expenses carry a required description.
-- Next: real-account test in Expo Go, feel-check motion on phones, custom SMTP. See [[Roadmap]].
+- Pre-launch audit done. Marketing posters and a teaser video are ready.
+- Next: privacy policy and deletion pages, final app ID, production build, Play Console, closed
+  testing (`RELEASE_CHECKLIST.md`). See [[Roadmap]] and today's note [[2026-11-30]].
 
 ## Source of truth
 

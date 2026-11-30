@@ -8,6 +8,10 @@ updated: 2026-11-29
 Theme name: **Calm Daylight**, light only (product decision 2026-11-28). Goal: calm on the eyes,
 friendly, trustworthy, with colour that carries meaning rather than decoration.
 Built and revised with the impeccable, ui-ux-pro-max, expo-ui, expo-animation and Expo skills.
+Since 2026-11-30 `.claude/skills` also has Open Design's animate, review-animations,
+emil-design-eng, motion-design, mockup-device-3d, poster-hero, magazine-poster,
+frame-logo-outro and video-hyperframes, plus HeyGen's hyperframes, hyperframes-cli and
+hyperframes-registry (for the teaser video). Use the installed skills for every revision.
 The person's taste: no decorative gradients, blobs or patterns, no outlined "sloppy" controls,
 no filler subtitles or counts next to headings, text never truncated or wrapped inside a control.
 
